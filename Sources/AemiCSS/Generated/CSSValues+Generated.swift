@@ -184,6 +184,7 @@ public enum CSSTypographyValue {
         case named(String)
         case systemUI
         case appleSystem
+        case blinkMacSystemFont
         case sansSerif
         case serif
         case monospace
@@ -201,6 +202,7 @@ public enum CSSTypographyValue {
                     (name.contains(" ") || name.contains(",")) ? "\"\(name)\"" : name
                 case .systemUI: "system-ui"
                 case .appleSystem: "-apple-system"
+                case .blinkMacSystemFont: "BlinkMacSystemFont"
                 case .sansSerif: "sans-serif"
                 case .serif: "serif"
                 case .monospace: "monospace"
@@ -250,6 +252,17 @@ public enum CSSTypographyValue {
 
     public enum FontDisplay: String, CSSValue {
         case auto, block, swap, fallback, optional
+        public var cssText: String { rawValue }
+    }
+
+    public enum FontOpticalSizing: String, CSSValue {
+        case auto, none
+        public var cssText: String { rawValue }
+    }
+
+    public enum WebKitFontSmoothing: String, CSSValue {
+        case antialiased, auto, none
+        case subpixelAntialiased = "subpixel-antialiased"
         public var cssText: String { rawValue }
     }
 

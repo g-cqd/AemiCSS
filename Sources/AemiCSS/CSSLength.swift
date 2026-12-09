@@ -19,6 +19,7 @@ public indirect enum CSSLength: CSSValue, ExpressibleByStringLiteral {
     case min([CSSLength])
     case max([CSSLength])
     case clamp(min: CSSLength, preferred: CSSLength, max: CSSLength)
+    case env(String, fallback: CSSLength? = nil)
     case raw(String, CSSSourceLocation?)
 
     public static func min(_ values: CSSLength...) -> Self { .min(values) }
@@ -41,6 +42,9 @@ public indirect enum CSSLength: CSSValue, ExpressibleByStringLiteral {
             case .min(let items): return "min(\(items.map(\.cssText).joined(separator: ",")))"
             case .max(let items): return "max(\(items.map(\.cssText).joined(separator: ",")))"
             case .clamp(let lo, let pref, let hi): return "clamp(\(lo.cssText),\(pref.cssText),\(hi.cssText))"
+            case .env(let name, let fallback):
+                if let fallback { return "env(\(name),\(fallback.cssText))" }
+                return "env(\(name))"
             case .raw(let text, _): return text
         }
     }
