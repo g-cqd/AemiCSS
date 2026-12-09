@@ -98,6 +98,27 @@ public struct CSSNode: Sendable, Hashable {
         Self([.fontFace(face)])
     }
 
+    public func fontFace(
+        family: String,
+        url: String,
+        format: String = "woff2",
+        weight: CSSTypographyValue.FontWeight = .regular,
+        style: CSSTypographyValue.FontStyle = .normal,
+        display: CSSTypographyValue.FontDisplay = .swap
+    ) -> Self {
+        appending(
+            .fontFace(
+                CSSFontFace(
+                    family: family,
+                    src: "url(\"\(url)\") format(\"\(format)\")",
+                    weight: weight,
+                    style: style,
+                    display: display
+                )
+            )
+        )
+    }
+
     public static func fontFace(
         family: String,
         url: String,
@@ -106,15 +127,7 @@ public struct CSSNode: Sendable, Hashable {
         style: CSSTypographyValue.FontStyle = .normal,
         display: CSSTypographyValue.FontDisplay = .swap
     ) -> Self {
-        .fontFace(
-            CSSFontFace(
-                family: family,
-                src: "url(\"\(url)\") format(\"\(format)\")",
-                weight: weight,
-                style: style,
-                display: display
-            )
-        )
+        Self().fontFace(family: family, url: url, format: format, weight: weight, style: style, display: display)
     }
 }
 
