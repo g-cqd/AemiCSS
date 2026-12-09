@@ -105,19 +105,16 @@ extension CSSRuleItem {
     public func fontFamily(_ value: CSSTypographyValue.FontFamily) -> Self { prop("font-family", value.cssText) }
     public static func fontFamily(_ value: CSSTypographyValue.FontFamily) -> Self { Self().fontFamily(value) }
     public func fontOpticalSizing(_ value: CSSTypographyValue.FontOpticalSizing) -> Self {
-        appending(CSSDeclaration("font-optical-sizing", value.cssText))
+        prop("font-optical-sizing", value.cssText)
     }
-
     public static func fontOpticalSizing(_ value: CSSTypographyValue.FontOpticalSizing) -> Self {
-        CSSRuleItem.empty.fontOpticalSizing(value)
+        Self().fontOpticalSizing(value)
     }
-
     public func webkitFontSmoothing(_ value: CSSTypographyValue.WebKitFontSmoothing) -> Self {
-        appending(CSSDeclaration("-webkit-font-smoothing", value.cssText))
+        prop("-webkit-font-smoothing", value.cssText)
     }
-
     public static func webkitFontSmoothing(_ value: CSSTypographyValue.WebKitFontSmoothing) -> Self {
-        CSSRuleItem.empty.webkitFontSmoothing(value)
+        Self().webkitFontSmoothing(value)
     }
 
     public func fontSizeAdjust(_ value: CSSTypographyValue.FontSizeAdjust) -> Self {
