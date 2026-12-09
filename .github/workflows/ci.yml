@@ -21,7 +21,7 @@ concurrency:
 jobs:
   ci:
     name: Checks
-    uses: g-cqd/swift-ci/.github/workflows/swift-ci.yml@b53fa36a3673a39aa0c83359c1bbec84a0d1ef32 # swift-ci b53fa36
+    uses: g-cqd/swift-ci/.github/workflows/swift-ci.yml@7aa5bb62b57701ff1f02d3c180ed26212d4ef4b1 # v0.1.9
     permissions:
       contents: read
       actions: write

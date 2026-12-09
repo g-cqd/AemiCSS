@@ -5,6 +5,7 @@
   },
   "quality": {
     "paths": ["Sources", "Tests"],
+    "analyzers": ["deadwood", "dolly", "arcleak", "fcheck"],
     "discipline": {
       "shipped": ["Sources"],
       "forceUnwrap": true,
