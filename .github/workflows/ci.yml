@@ -1,0 +1,37 @@
+name: CI
+
+# swift-ci plans and runs the checks from .ci/action.json (https://github.com/g-cqd/swift-ci); .ci/README.md lists
+# what runs when. `.ci/swift-ci local` runs the same checks on a developer's machine.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  merge_group:
+  schedule:
+    - cron: "23 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') && github.event_name != 'schedule' }}
+
+jobs:
+  ci:
+    name: Checks
+    uses: g-cqd/swift-ci/.github/workflows/swift-ci.yml@b53fa36a3673a39aa0c83359c1bbec84a0d1ef32 # swift-ci b53fa36
+    permissions:
+      contents: read
+      actions: write
+
+  scan:
+    name: Code Scanning
+    uses: g-cqd/swift-ci/.github/workflows/code-scanning.yml@b53fa36a3673a39aa0c83359c1bbec84a0d1ef32 # swift-ci b53fa36
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    with:
+      codeql-languages: '["actions"]'

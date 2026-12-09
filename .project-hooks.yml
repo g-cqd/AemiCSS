@@ -1,0 +1,12 @@
+# Hook configuration for `project-hooks` (https://github.com/g-cqd/project-hooks).
+pre-push:
+  test-override:
+    type: swift
+    skip: true
+  tasks:
+    - name: "CI quality (swift-format, swiftlint, deadwood, arcleak, dolly, fcheck)"
+      run: ".ci/swift-ci run quality"
+      timeout: 600
+    - name: "Swift tests (Swift Testing)"
+      run: 'swift test --disable-xctest --scratch-path "$HOME/Library/Caches/project-hooks/builds/aemicss"'
+      timeout: 600
