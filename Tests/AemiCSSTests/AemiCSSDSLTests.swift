@@ -70,6 +70,33 @@ struct AemiCSSDSLTests {
         #expect(css.contains("@page{size:A4;margin:13mm 14mm}"))
     }
 
+    @Test("Supports SwiftUI-style CSSEdge OptionSet and CSSAxis modifiers")
+    func edgeAndAxisModifiers() {
+        let sheet = StyleSheet {
+            .rule(.class(DemoClasses.card)) {
+                .padding(.blockStart, .rem(1))
+                    .margin([.blockEnd, .inlineStart], .rem(0.5))
+                    .inset(.inline, .zero)
+                    .border(.blockStart, .px(1), .solid, #cssColor("#e5e4df"))
+                    .overflow(.x, .auto)
+                    .overflow(.y, .hidden)
+                    .gap(.column, .rem(1))
+                    .minSize(.block, .px(44))
+                    .overscrollBehavior(.x, .none)
+            }
+        }
+        let css = CSSSerializer.serialize(sheet)
+        #expect(css.contains("padding-block-start:1rem"))
+        #expect(css.contains("margin-block-end:.5rem"))
+        #expect(css.contains("margin-inline-start:.5rem"))
+        #expect(css.contains("inset-inline:0"))
+        #expect(css.contains("border-block-start:1px solid #e5e4df"))
+        #expect(css.contains("overflow-x:auto;overflow-y:hidden"))
+        #expect(css.contains("column-gap:1rem"))
+        #expect(css.contains("min-block-size:44px"))
+        #expect(css.contains("overscroll-behavior-x:none"))
+    }
+
     @Test("Bridges AemiColor RGB, OKLab, OKLCH and escapes </style breakouts")
     func colorBridgeAndStyleEscaping() {
         let rgb = RGB(red: 1, green: 1, blue: 1)
