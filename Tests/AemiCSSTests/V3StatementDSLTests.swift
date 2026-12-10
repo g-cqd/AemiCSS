@@ -9,14 +9,14 @@ struct V3StatementDSLTests {
         let space3 = CSSVariable<CSSLength>("--space-3")
         let space5 = CSSVariable<CSSLength>("--space-5")
 
-        #expect((CSSLength.zero - 0.55.rem).cssText == "calc(0px - 0.55rem)")
-        #expect((-0.55.rem).cssText == "-0.55rem")
+        #expect((CSSLength.zero - 0.55.rem).cssText == "calc(0px - .55rem)")
+        #expect((-0.55.rem).cssText == "-.55rem")
         #expect((-space5).cssText == "calc(var(--space-5) * -1)")
         #expect((7.5.rem + space5 - space3).cssText == "calc(7.5rem + var(--space-5) - var(--space-3))")
         #expect((100.pct + 1.1.rem).cssText == "calc(100% + 1.1rem)")
         #expect((2 * (space5 - space3)).cssText == "calc((var(--space-5) - var(--space-3)) * 2)")
         #expect(140.ms.cssText == "140ms")
-        #expect(0.5.s.cssText == "0.5s")
+        #expect(0.5.s.cssText == ".5s")
     }
 
     @Test("Statement-based StyleSheet, native for-in loops, Keyframes, and typed modern properties serialize cleanly")
@@ -72,9 +72,9 @@ struct V3StatementDSLTests {
         }
 
         let css = CSSSerializer.serialize(sheet.flattened())
-        #expect(css.contains("@keyframes es-stroke-out{from{opacity:1}50%{opacity:0.5}to{opacity:0}}"))
-        #expect(css.contains("padding:0.42rem 0.55rem"))
-        #expect(css.contains("margin-inline:-0.55rem"))
+        #expect(css.contains("@keyframes es-stroke-out{from{opacity:1}50%{opacity:.5}to{opacity:0}}"))
+        #expect(css.contains("padding:.42rem .55rem"))
+        #expect(css.contains("margin-inline:-.55rem"))
         #expect(css.contains("column-gap:var(--space-3)"))
         #expect(css.contains("align-self:center"))
         #expect(css.contains("justify-self:start"))
