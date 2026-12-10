@@ -144,10 +144,10 @@ extension CSSRuleItem {
     public static func fontOpticalSizing(_ value: CSSTypographyValue.FontOpticalSizing) -> Self {
         Self().fontOpticalSizing(value)
     }
-    public func webkitFontSmoothing(_ value: CSSTypographyValue.FontSmoothing) -> Self {
+    public func webkitFontSmoothing(_ value: CSSTypographyValue.WebKitFontSmoothing) -> Self {
         prop("-webkit-font-smoothing", value.cssText)
     }
-    public static func webkitFontSmoothing(_ value: CSSTypographyValue.FontSmoothing) -> Self {
+    public static func webkitFontSmoothing(_ value: CSSTypographyValue.WebKitFontSmoothing) -> Self {
         Self().webkitFontSmoothing(value)
     }
     public func fontSynthesis(_ value: CSSTypographyValue.FontSynthesis) -> Self {

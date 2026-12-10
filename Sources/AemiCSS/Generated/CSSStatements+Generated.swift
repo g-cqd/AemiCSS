@@ -48,7 +48,7 @@ public func fontKerning(_ value: CSSTypographyValue.FontKerning) -> CSSRuleItem 
 public func fontOpticalSizing(_ value: CSSTypographyValue.FontOpticalSizing) -> CSSRuleItem {
     CSSRuleItem.fontOpticalSizing(value)
 }
-public func webkitFontSmoothing(_ value: CSSTypographyValue.FontSmoothing) -> CSSRuleItem {
+public func webkitFontSmoothing(_ value: CSSTypographyValue.WebKitFontSmoothing) -> CSSRuleItem {
     CSSRuleItem.webkitFontSmoothing(value)
 }
 public func fontSynthesis(_ value: CSSTypographyValue.FontSynthesis) -> CSSRuleItem { CSSRuleItem.fontSynthesis(value) }

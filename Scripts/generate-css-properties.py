@@ -77,7 +77,7 @@ VALUE_PROPS = [
     ("fontVariantLigatures", "font-variant-ligatures", "CSSTypographyValue.FontVariantLigatures"),
     ("fontKerning", "font-kerning", "CSSTypographyValue.FontKerning"),
     ("fontOpticalSizing", "font-optical-sizing", "CSSTypographyValue.FontOpticalSizing"),
-    ("webkitFontSmoothing", "-webkit-font-smoothing", "CSSTypographyValue.FontSmoothing"),
+    ("webkitFontSmoothing", "-webkit-font-smoothing", "CSSTypographyValue.WebKitFontSmoothing"),
     ("fontSynthesis", "font-synthesis", "CSSTypographyValue.FontSynthesis"),
     ("textRendering", "text-rendering", "CSSTypographyValue.TextRendering"),
     ("lineHeight", "line-height", "CSSTypographyValue.LineHeight"),
