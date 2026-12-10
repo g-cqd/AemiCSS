@@ -127,12 +127,31 @@ public enum CSSLayoutValue {
         public var cssText: String { rawValue }
     }
 
+    public enum GridRepeatCount: CSSValue {
+        case autoFit
+        case autoFill
+        case count(Int)
+
+        public var cssText: String {
+            switch self {
+                case .autoFit: "auto-fit"
+                case .autoFill: "auto-fill"
+                case .count(let n): "\(n)"
+            }
+        }
+    }
+
     public enum GridTrack: CSSValue {
         case length(CSSLength)
         case minmax(CSSLength, CSSLength)
         case repeatAutoFill(CSSLength, CSSLength)
         case repeatAutoFit(CSSLength, CSSLength)
         case repeatCount(Int, CSSLength)
+        case raw(String)
+
+        public static func `repeat`(_ count: GridRepeatCount, _ track: GridTrack) -> Self {
+            .raw("repeat(\(count.cssText),\(track.cssText))")
+        }
 
         public var cssText: String {
             switch self {
@@ -141,6 +160,7 @@ public enum CSSLayoutValue {
                 case .repeatAutoFill(let lo, let hi): "repeat(auto-fill,minmax(\(lo.cssText),\(hi.cssText)))"
                 case .repeatAutoFit(let lo, let hi): "repeat(auto-fit,minmax(\(lo.cssText),\(hi.cssText)))"
                 case .repeatCount(let n, let l): "repeat(\(n),\(l.cssText))"
+                case .raw(let text): text
             }
         }
     }
@@ -392,6 +412,11 @@ public enum CSSVisualValue {
 
     public enum BorderStyle: String, CSSValue {
         case none, solid, dashed, dotted, double
+        public var cssText: String { rawValue }
+    }
+
+    public enum BorderCollapse: String, CSSValue {
+        case collapse, separate
         public var cssText: String { rawValue }
     }
 

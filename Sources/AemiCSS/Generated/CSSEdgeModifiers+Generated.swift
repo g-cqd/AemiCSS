@@ -9,6 +9,27 @@ extension CSSRuleItem {
     {
         Self().padding(edges, length, fileID: fileID, line: line)
     }
+    public func padding(
+        _ edges: CSSEdge,
+        _ start: CSSLength,
+        _ end: CSSLength,
+        fileID: String = #fileID,
+        line: Int = #line
+    ) -> Self {
+        let val = start.cssText == end.cssText ? start.cssText : "\(start.cssText) \(end.cssText)"
+        var out = self
+        for name in edges.propertyNames(prefix: "padding") { out = out.prop(name, val, fileID: fileID, line: line) }
+        return out
+    }
+    public static func padding(
+        _ edges: CSSEdge,
+        _ start: CSSLength,
+        _ end: CSSLength,
+        fileID: String = #fileID,
+        line: Int = #line
+    ) -> Self {
+        Self().padding(edges, start, end, fileID: fileID, line: line)
+    }
 
     public func margin(_ edges: CSSEdge, _ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         applyEdges(edges, prefix: "margin", length: length, fileID: fileID, line: line)
@@ -17,6 +38,27 @@ extension CSSRuleItem {
         -> Self
     {
         Self().margin(edges, length, fileID: fileID, line: line)
+    }
+    public func margin(
+        _ edges: CSSEdge,
+        _ start: CSSLength,
+        _ end: CSSLength,
+        fileID: String = #fileID,
+        line: Int = #line
+    ) -> Self {
+        let val = start.cssText == end.cssText ? start.cssText : "\(start.cssText) \(end.cssText)"
+        var out = self
+        for name in edges.propertyNames(prefix: "margin") { out = out.prop(name, val, fileID: fileID, line: line) }
+        return out
+    }
+    public static func margin(
+        _ edges: CSSEdge,
+        _ start: CSSLength,
+        _ end: CSSLength,
+        fileID: String = #fileID,
+        line: Int = #line
+    ) -> Self {
+        Self().margin(edges, start, end, fileID: fileID, line: line)
     }
 
     public func inset(_ edges: CSSEdge, _ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {

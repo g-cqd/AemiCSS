@@ -66,6 +66,7 @@ public func overflowWrap(_ value: CSSTypographyValue.OverflowWrap) -> CSSRuleIte
 public func colorScheme(_ value: CSSVisualValue.ColorScheme) -> CSSRuleItem { CSSRuleItem.colorScheme(value) }
 public func cornerShape(_ value: CSSVisualValue.CornerShape) -> CSSRuleItem { CSSRuleItem.cornerShape(value) }
 public func borderStyle(_ value: CSSVisualValue.BorderStyle) -> CSSRuleItem { CSSRuleItem.borderStyle(value) }
+public func borderCollapse(_ value: CSSVisualValue.BorderCollapse) -> CSSRuleItem { CSSRuleItem.borderCollapse(value) }
 public func boxDecorationBreak(_ value: CSSVisualValue.BoxDecorationBreak) -> CSSRuleItem {
     CSSRuleItem.boxDecorationBreak(value)
 }
@@ -383,6 +384,9 @@ public func margin(_ variable: CSSVariable<CSSLength>) -> CSSRuleItem { CSSRuleI
 public func margin(_ edges: CSSEdge, _ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> CSSRuleItem {
     CSSRuleItem.margin(edges, length, fileID: fileID, line: line)
 }
+public func margin(_ edges: CSSEdge, _ start: CSSLength, _ end: CSSLength, fileID: String = #fileID, line: Int = #line)
+    -> CSSRuleItem
+{ CSSRuleItem.margin(edges, start, end, fileID: fileID, line: line) }
 public func margin(_ edges: CSSEdge, _ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line)
     -> CSSRuleItem
 { CSSRuleItem.margin(edges, .variable(variable), fileID: fileID, line: line) }
@@ -393,6 +397,9 @@ public func padding(_ variable: CSSVariable<CSSLength>) -> CSSRuleItem { CSSRule
 public func padding(_ edges: CSSEdge, _ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> CSSRuleItem {
     CSSRuleItem.padding(edges, length, fileID: fileID, line: line)
 }
+public func padding(_ edges: CSSEdge, _ start: CSSLength, _ end: CSSLength, fileID: String = #fileID, line: Int = #line)
+    -> CSSRuleItem
+{ CSSRuleItem.padding(edges, start, end, fileID: fileID, line: line) }
 public func padding(_ edges: CSSEdge, _ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line)
     -> CSSRuleItem
 { CSSRuleItem.padding(edges, .variable(variable), fileID: fileID, line: line) }

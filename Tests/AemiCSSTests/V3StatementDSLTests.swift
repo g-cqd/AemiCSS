@@ -88,6 +88,43 @@ struct V3StatementDSLTests {
         #expect(css.contains(".lang-shell{background:#89e051;flex-grow:1}"))
     }
 
+    @Test("Typed borderCollapse, grid repeat(autoFit/autoFill/count), and two-value logical margin/padding")
+    func tableGridRepeatAndLogicalPairSpacing() {
+        let sheet = StyleSheet {
+            Rule(.element("table")) {
+                borderCollapse(.collapse)
+                margin(.block, .zero, 0.5.rem)
+                padding(.inline, 1.rem, 1.rem)
+            }
+            Rule(CSSClass("grid-auto-fit")) {
+                gridTemplateColumns(.repeat(.autoFit, .minmax(15.rem, 1.fr)))
+                padding(.block, 0.5.rem, 1.25.rem)
+            }
+            Rule(CSSClass("grid-auto-fill")) {
+                gridTemplateColumns(.repeat(.autoFill, .minmax(10.rem, 1.fr)))
+                margin(.inline, 0.5.rem, 0.5.rem)
+            }
+            Rule(CSSClass("grid-fixed")) {
+                gridTemplateColumns(.repeat(.count(3), .length(1.fr)))
+                borderCollapse(.separate)
+            }
+        }
+        let css = CSSSerializer.serialize(sheet.flattened())
+        #expect(css.contains("table{border-collapse:collapse;margin-block:0 .5rem;padding-inline:1rem}"))
+        #expect(
+            css.contains(
+                ".grid-auto-fit{grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));padding-block:.5rem 1.25rem}"
+            )
+        )
+        #expect(
+            css.contains(
+                ".grid-auto-fill{grid-template-columns:repeat(auto-fill,minmax(10rem,1fr));margin-inline:.5rem}"
+            )
+        )
+        #expect(css.contains(".grid-fixed{grid-template-columns:repeat(3,1fr);border-collapse:separate}"))
+        #expect(W3CCSSValidator.validate(css).isEmpty)
+    }
+
     @Test("Chainable left-associative selector combinators avoid operator precedence traps")
     func chainableSelectors() {
         let nav = CSSClass("nav")

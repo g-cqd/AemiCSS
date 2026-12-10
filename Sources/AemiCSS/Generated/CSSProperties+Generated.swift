@@ -186,6 +186,10 @@ extension CSSRuleItem {
     public static func cornerShape(_ value: CSSVisualValue.CornerShape) -> Self { Self().cornerShape(value) }
     public func borderStyle(_ value: CSSVisualValue.BorderStyle) -> Self { prop("border-style", value.cssText) }
     public static func borderStyle(_ value: CSSVisualValue.BorderStyle) -> Self { Self().borderStyle(value) }
+    public func borderCollapse(_ value: CSSVisualValue.BorderCollapse) -> Self {
+        prop("border-collapse", value.cssText)
+    }
+    public static func borderCollapse(_ value: CSSVisualValue.BorderCollapse) -> Self { Self().borderCollapse(value) }
     public func boxDecorationBreak(_ value: CSSVisualValue.BoxDecorationBreak) -> Self {
         prop("box-decoration-break", value.cssText)
     }
