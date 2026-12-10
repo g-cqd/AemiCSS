@@ -92,6 +92,7 @@ struct V3StatementDSLTests {
     func chainableSelectors() {
         let nav = CSSClass("nav")
         let link = CSSSelector.class(nav).child(.element("ul")).descendant(.element("a")).hover
-        #expect(CSSSerializer.serialize(link) == ".nav>ul a:hover")
+        let css = CSSSerializer.serialize(StyleSheet { Rule(link) { opacity(1) } }.flattened())
+        #expect(css == ".nav>ul a:hover{opacity:1}")
     }
 }
