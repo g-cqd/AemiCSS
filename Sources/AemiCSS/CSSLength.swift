@@ -61,11 +61,17 @@ public indirect enum CSSCalcExpr: CSSValue {
     public var cssText: String {
         switch self {
             case .term(let length): length.cssText
-            case .add(let a, let b): "\(a.cssText) + \(b.cssText)"
-            case .sub(let a, let b): "\(a.cssText) - \(b.cssText)"
+            case .add(let a, let b): "\(a.additiveOperandText) + \(b.additiveOperandText)"
+            case .sub(let a, let b): "\(a.additiveOperandText) - \(b.additiveOperandText)"
             case .mul(let a, let s): "\(a.parenthesizedIfAdditive) * \(CSSNumberFormat.format(s))"
             case .div(let a, let s): "\(a.parenthesizedIfAdditive) / \(CSSNumberFormat.format(s))"
         }
+    }
+
+    /// CSS Values 4 forbids unitless `0` as an additive operand in `calc()`; emit `0px` instead.
+    private var additiveOperandText: String {
+        if case .term(.zero) = self { return "0px" }
+        return cssText
     }
 
     private var parenthesizedIfAdditive: String {
@@ -73,5 +79,77 @@ public indirect enum CSSCalcExpr: CSSValue {
             case .add, .sub: "(\(cssText))"
             default: cssText
         }
+    }
+}
+
+extension CSSLength {
+    /// Unwraps `.calc(expr)` so chained `+`/`-`/`*`/`/` flatten into a single `calc(...)`.
+    public var asCalcExpr: CSSCalcExpr {
+        if case .calc(let expr) = self { return expr }
+        return .term(self)
+    }
+
+    /// Identity overload so `.calc(a + b)` stays source-compatible when `+`/`-` return `CSSLength`.
+    public static func calc(_ length: CSSLength) -> CSSLength {
+        if case .calc = length { return length }
+        return .calc(.term(length))
+    }
+
+    /// Unary negation: `-0.55.rem` emits `-0.55rem`; `-ThemeVars.space4` emits `calc(var(--space-4) * -1)`.
+    public static prefix func - (length: CSSLength) -> CSSLength {
+        switch length {
+            case .zero: .zero
+            case .dimension(let value, let unit): .dimension(-value, unit)
+            default: .calc(.mul(length.asCalcExpr, -1))
+        }
+    }
+
+    public static func + (lhs: CSSLength, rhs: CSSLength) -> CSSLength {
+        .calc(.add(lhs.asCalcExpr, rhs.asCalcExpr))
+    }
+    public static func - (lhs: CSSLength, rhs: CSSLength) -> CSSLength {
+        .calc(.sub(lhs.asCalcExpr, rhs.asCalcExpr))
+    }
+    public static func * (lhs: CSSLength, rhs: Double) -> CSSLength {
+        .calc(.mul(lhs.asCalcExpr, rhs))
+    }
+    public static func * (lhs: Double, rhs: CSSLength) -> CSSLength {
+        .calc(.mul(rhs.asCalcExpr, lhs))
+    }
+    public static func / (lhs: CSSLength, rhs: Double) -> CSSLength {
+        .calc(.div(lhs.asCalcExpr, rhs))
+    }
+}
+
+extension CSSVariable where Value == CSSLength {
+    public static prefix func - (variable: Self) -> CSSLength {
+        -.variable(variable)
+    }
+    public static func + (lhs: Self, rhs: Self) -> CSSLength {
+        CSSLength.variable(lhs) + CSSLength.variable(rhs)
+    }
+    public static func + (lhs: Self, rhs: CSSLength) -> CSSLength {
+        CSSLength.variable(lhs) + rhs
+    }
+    public static func + (lhs: CSSLength, rhs: Self) -> CSSLength {
+        lhs + CSSLength.variable(rhs)
+    }
+    public static func - (lhs: Self, rhs: Self) -> CSSLength {
+        CSSLength.variable(lhs) - CSSLength.variable(rhs)
+    }
+    public static func - (lhs: Self, rhs: CSSLength) -> CSSLength {
+        CSSLength.variable(lhs) - rhs
+    }
+    public static func - (lhs: CSSLength, rhs: Self) -> CSSLength {
+        lhs - CSSLength.variable(rhs)
+    }
+    public static func * (lhs: Self, rhs: Double) -> CSSLength {
+        CSSLength.variable(lhs) * rhs
+    }
+    public static func * (lhs: Double, rhs: Self) -> CSSLength {
+        lhs * CSSLength.variable(rhs)
+    }
+    public static func / (lhs: Self, rhs: Double) -> CSSLength {
+        CSSLength.variable(lhs) / rhs
     }
 }

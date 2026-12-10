@@ -70,11 +70,22 @@ def build_generated_builders() -> str:
     lines.append("    public static func `var`(_ variable: CSSVariable<CSSLength>, fallback: CSSLength? = nil) -> Self { .variable(variable, fallback: fallback) }")
     for unit in UNITS:
         lines.append(f"    public static func {unit}(_ value: Double) -> Self {{ .dimension(value, .{unit}) }}")
-    lines.append("    public static func + (lhs: CSSLength, rhs: CSSLength) -> CSSCalcExpr { .add(.term(lhs), .term(rhs)) }")
-    lines.append("    public static func - (lhs: CSSLength, rhs: CSSLength) -> CSSCalcExpr { .sub(.term(lhs), .term(rhs)) }")
-    lines.append("    public static func * (lhs: CSSLength, rhs: Double) -> CSSCalcExpr { .mul(.term(lhs), rhs) }")
-    lines.append("    public static func * (lhs: Double, rhs: CSSLength) -> CSSCalcExpr { .mul(.term(rhs), lhs) }")
-    lines.append("    public static func / (lhs: CSSLength, rhs: Double) -> CSSCalcExpr { .div(.term(lhs), rhs) }")
+    lines.append("}\n")
+
+    lines.append("extension Double {")
+    for unit in UNITS:
+        prop = "pct" if unit == "percent" else unit
+        lines.append(f"    public var {prop}: CSSLength {{ .dimension(self, .{unit}) }}")
+    lines.append("    public var ms: CSSTime { .ms(self) }")
+    lines.append("    public var s: CSSTime { .s(self) }")
+    lines.append("}\n")
+
+    lines.append("extension Int {")
+    for unit in UNITS:
+        prop = "pct" if unit == "percent" else unit
+        lines.append(f"    public var {prop}: CSSLength {{ .dimension(Double(self), .{unit}) }}")
+    lines.append("    public var ms: CSSTime { .ms(Double(self)) }")
+    lines.append("    public var s: CSSTime { .s(Double(self)) }")
     lines.append("}\n")
 
     lines.append("extension CSSCalcExpr {")
@@ -131,6 +142,64 @@ def build_generated_builders() -> str:
     for fn, kind, css in PSEUDOS:
         lines.append(f'    public var {fn}: CSSSelector {{ appending(.{kind}("{css}")) }}')
     lines.append("}\n")
+
+    # Top-level v3 statement-based stylesheet & rule block DSL
+    lines.append("""// MARK: - v3 Statement-Based Stylesheet & Rule Block DSL
+
+public func LayerOrder(_ layers: CSSLayer...) -> CSSNode {
+    CSSNode([.layerOrder(layers)])
+}
+public func Layer(_ layer: CSSLayer, @CSSStyleSheetBuilder _ body: () -> [CSSNode.Entry]) -> CSSNode {
+    CSSNode.layer(layer, body)
+}
+public func Rule(_ selector: CSSSelector, preserved: Bool = false, @CSSRuleBuilder _ body: () -> [CSSRuleItem.Entry]) -> CSSNode {
+    CSSNode.rule(selector, preserved: preserved, body)
+}
+public func Rule(_ selectors: CSSSelector..., preserved: Bool = false, @CSSRuleBuilder _ body: () -> [CSSRuleItem.Entry]) -> CSSNode {
+    let combined: CSSSelector = selectors.count == 1 ? selectors[0] : .list(selectors)
+    return CSSNode.rule(combined, preserved: preserved, body)
+}
+public func Rule(_ cssClass: CSSClass, preserved: Bool = false, @CSSRuleBuilder _ body: () -> [CSSRuleItem.Entry]) -> CSSNode {
+    CSSNode.rule(.class(cssClass), preserved: preserved, body)
+}
+public func Rule(_ classes: CSSClass..., preserved: Bool = false, @CSSRuleBuilder _ body: () -> [CSSRuleItem.Entry]) -> CSSNode {
+    let combined: CSSSelector = classes.count == 1 ? .class(classes[0]) : .list(classes.map(CSSSelector.class))
+    return CSSNode.rule(combined, preserved: preserved, body)
+}
+public func Media(_ query: CSSMediaQuery, @CSSStyleSheetBuilder _ body: () -> [CSSNode.Entry]) -> CSSNode {
+    CSSNode.media(query, body)
+}
+public func Supports(_ condition: CSSCondition, @CSSStyleSheetBuilder _ body: () -> [CSSNode.Entry]) -> CSSNode {
+    CSSNode.supports(condition, body)
+}
+public func Container(name: String? = nil, _ query: String, @CSSStyleSheetBuilder _ body: () -> [CSSNode.Entry]) -> CSSNode {
+    CSSNode.container(name: name, query, body)
+}
+public func FontFace(
+    family: String,
+    url: String,
+    format: String = "woff2",
+    weight: CSSTypographyValue.FontWeight = .regular,
+    style: CSSTypographyValue.FontStyle = .normal,
+    display: CSSTypographyValue.FontDisplay = .swap
+) -> CSSNode {
+    CSSNode.fontFace(family: family, url: url, format: format, weight: weight, style: style, display: display)
+}
+public func PageRule(pseudo: String? = nil, @CSSRuleBuilder _ body: () -> [CSSRuleItem.Entry]) -> CSSNode {
+    CSSNode.page(pseudo: pseudo, body)
+}
+""")
+    for fn, kind, css in PSEUDOS:
+        pascal = fn[0].upper() + fn[1:]
+        lines.append(f'public func {pascal}(@CSSRuleBuilder _ body: () -> [CSSRuleItem.Entry]) -> CSSRuleItem {{ CSSRuleItem.{fn}(body) }}')
+    lines.append('public func Qualifier(_ selector: CSSSelector, @CSSRuleBuilder _ body: () -> [CSSRuleItem.Entry]) -> CSSRuleItem { CSSRuleItem.qualifier(selector, body) }')
+    for fn, comb in COMBINATORS:
+        pascal = fn[0].upper() + fn[1:]
+        lines.append(f'public func {pascal}(_ selector: CSSSelector, @CSSRuleBuilder _ body: () -> [CSSRuleItem.Entry]) -> CSSRuleItem {{ CSSRuleItem.{fn}(selector, body) }}')
+        lines.append(f'public func {pascal}(_ cssClass: CSSClass, @CSSRuleBuilder _ body: () -> [CSSRuleItem.Entry]) -> CSSRuleItem {{ CSSRuleItem.{fn}(.class(cssClass), body) }}')
+    lines.append('public func Media(_ query: CSSMediaQuery, @CSSRuleBuilder _ body: () -> [CSSRuleItem.Entry]) -> CSSRuleItem { CSSRuleItem.media(query, body) }')
+    lines.append('public func Supports(_ condition: CSSCondition, @CSSRuleBuilder _ body: () -> [CSSRuleItem.Entry]) -> CSSRuleItem { CSSRuleItem.supports(condition, body) }')
+    lines.append('public func Container(name: String? = nil, _ query: String, @CSSRuleBuilder _ body: () -> [CSSRuleItem.Entry]) -> CSSRuleItem { CSSRuleItem.container(name: name, query, body) }\n')
 
     lines.append("""@resultBuilder
 public enum CSSRuleBuilder {

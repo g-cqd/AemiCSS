@@ -473,6 +473,7 @@ public enum CSSVisualValue {
         case translateY(CSSLength)
         case translateX(CSSLength)
         case scale(Double)
+        case scaleX(Double)
 
         public var cssText: String {
             switch self {
@@ -480,8 +481,15 @@ public enum CSSVisualValue {
                 case .translateY(let l): "translateY(\(l.cssText))"
                 case .translateX(let l): "translateX(\(l.cssText))"
                 case .scale(let s): "scale(\(CSSNumberFormat.format(s)))"
+                case .scaleX(let s): "scaleX(\(CSSNumberFormat.format(s)))"
             }
         }
+    }
+
+    public enum BoxDecorationBreak: String, CSSValue {
+        case slice
+        case clone
+        public var cssText: String { rawValue }
     }
 
     public enum ClipPath: CSSValue {

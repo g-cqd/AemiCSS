@@ -64,12 +64,20 @@ extension CSSRuleItem {
     public static func flexWrap(_ value: CSSLayoutValue.FlexWrap) -> Self { Self().flexWrap(value) }
     public func alignItems(_ value: CSSLayoutValue.Alignment) -> Self { prop("align-items", value.cssText) }
     public static func alignItems(_ value: CSSLayoutValue.Alignment) -> Self { Self().alignItems(value) }
+    public func alignSelf(_ value: CSSLayoutValue.Alignment) -> Self { prop("align-self", value.cssText) }
+    public static func alignSelf(_ value: CSSLayoutValue.Alignment) -> Self { Self().alignSelf(value) }
     public func alignContent(_ value: CSSLayoutValue.Alignment) -> Self { prop("align-content", value.cssText) }
     public static func alignContent(_ value: CSSLayoutValue.Alignment) -> Self { Self().alignContent(value) }
     public func justifyContent(_ value: CSSLayoutValue.JustifyContent) -> Self {
         prop("justify-content", value.cssText)
     }
     public static func justifyContent(_ value: CSSLayoutValue.JustifyContent) -> Self { Self().justifyContent(value) }
+    public func justifySelf(_ value: CSSLayoutValue.Alignment) -> Self { prop("justify-self", value.cssText) }
+    public static func justifySelf(_ value: CSSLayoutValue.Alignment) -> Self { Self().justifySelf(value) }
+    public func placeItems(_ value: CSSLayoutValue.Alignment) -> Self { prop("place-items", value.cssText) }
+    public static func placeItems(_ value: CSSLayoutValue.Alignment) -> Self { Self().placeItems(value) }
+    public func placeContent(_ value: CSSLayoutValue.JustifyContent) -> Self { prop("place-content", value.cssText) }
+    public static func placeContent(_ value: CSSLayoutValue.JustifyContent) -> Self { Self().placeContent(value) }
     public func gridColumn(_ value: CSSLayoutValue.GridLine) -> Self { prop("grid-column", value.cssText) }
     public static func gridColumn(_ value: CSSLayoutValue.GridLine) -> Self { Self().gridColumn(value) }
     public func gridRow(_ value: CSSLayoutValue.GridLine) -> Self { prop("grid-row", value.cssText) }
@@ -104,19 +112,6 @@ extension CSSRuleItem {
     public static func breakAfter(_ value: CSSLayoutValue.BreakValue) -> Self { Self().breakAfter(value) }
     public func fontFamily(_ value: CSSTypographyValue.FontFamily) -> Self { prop("font-family", value.cssText) }
     public static func fontFamily(_ value: CSSTypographyValue.FontFamily) -> Self { Self().fontFamily(value) }
-    public func fontOpticalSizing(_ value: CSSTypographyValue.FontOpticalSizing) -> Self {
-        prop("font-optical-sizing", value.cssText)
-    }
-    public static func fontOpticalSizing(_ value: CSSTypographyValue.FontOpticalSizing) -> Self {
-        Self().fontOpticalSizing(value)
-    }
-    public func webkitFontSmoothing(_ value: CSSTypographyValue.WebKitFontSmoothing) -> Self {
-        prop("-webkit-font-smoothing", value.cssText)
-    }
-    public static func webkitFontSmoothing(_ value: CSSTypographyValue.WebKitFontSmoothing) -> Self {
-        Self().webkitFontSmoothing(value)
-    }
-
     public func fontSizeAdjust(_ value: CSSTypographyValue.FontSizeAdjust) -> Self {
         prop("font-size-adjust", value.cssText)
     }
@@ -177,6 +172,14 @@ extension CSSRuleItem {
     public static func colorScheme(_ value: CSSVisualValue.ColorScheme) -> Self { Self().colorScheme(value) }
     public func cornerShape(_ value: CSSVisualValue.CornerShape) -> Self { prop("corner-shape", value.cssText) }
     public static func cornerShape(_ value: CSSVisualValue.CornerShape) -> Self { Self().cornerShape(value) }
+    public func borderStyle(_ value: CSSVisualValue.BorderStyle) -> Self { prop("border-style", value.cssText) }
+    public static func borderStyle(_ value: CSSVisualValue.BorderStyle) -> Self { Self().borderStyle(value) }
+    public func boxDecorationBreak(_ value: CSSVisualValue.BoxDecorationBreak) -> Self {
+        prop("box-decoration-break", value.cssText)
+    }
+    public static func boxDecorationBreak(_ value: CSSVisualValue.BoxDecorationBreak) -> Self {
+        Self().boxDecorationBreak(value)
+    }
     public func maskImage(_ value: CSSVisualValue.MaskImage) -> Self { prop("mask-image", value.cssText) }
     public static func maskImage(_ value: CSSVisualValue.MaskImage) -> Self { Self().maskImage(value) }
     public func clipPath(_ value: CSSVisualValue.ClipPath) -> Self { prop("clip-path", value.cssText) }
@@ -195,23 +198,45 @@ extension CSSRuleItem {
     public static func width(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         Self().width(length, fileID: fileID, line: line)
     }
+    public func width(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line) -> Self {
+        lengthProp("width", .variable(variable), fileID: fileID, line: line)
+    }
+    public static func width(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line) -> Self {
+        Self().width(variable, fileID: fileID, line: line)
+    }
     public func minWidth(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         lengthProp("min-width", length, fileID: fileID, line: line)
     }
     public static func minWidth(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         Self().minWidth(length, fileID: fileID, line: line)
     }
+    public func minWidth(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line) -> Self {
+        lengthProp("min-width", .variable(variable), fileID: fileID, line: line)
+    }
+    public static func minWidth(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line) -> Self
+    { Self().minWidth(variable, fileID: fileID, line: line) }
     public func maxWidth(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         lengthProp("max-width", length, fileID: fileID, line: line)
     }
     public static func maxWidth(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         Self().maxWidth(length, fileID: fileID, line: line)
     }
+    public func maxWidth(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line) -> Self {
+        lengthProp("max-width", .variable(variable), fileID: fileID, line: line)
+    }
+    public static func maxWidth(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line) -> Self
+    { Self().maxWidth(variable, fileID: fileID, line: line) }
     public func height(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         lengthProp("height", length, fileID: fileID, line: line)
     }
     public static func height(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         Self().height(length, fileID: fileID, line: line)
+    }
+    public func height(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line) -> Self {
+        lengthProp("height", .variable(variable), fileID: fileID, line: line)
+    }
+    public static func height(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line) -> Self {
+        Self().height(variable, fileID: fileID, line: line)
     }
     public func minHeight(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         lengthProp("min-height", length, fileID: fileID, line: line)
@@ -219,29 +244,59 @@ extension CSSRuleItem {
     public static func minHeight(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         Self().minHeight(length, fileID: fileID, line: line)
     }
+    public func minHeight(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line) -> Self {
+        lengthProp("min-height", .variable(variable), fileID: fileID, line: line)
+    }
+    public static func minHeight(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line)
+        -> Self
+    { Self().minHeight(variable, fileID: fileID, line: line) }
     public func maxHeight(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         lengthProp("max-height", length, fileID: fileID, line: line)
     }
     public static func maxHeight(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         Self().maxHeight(length, fileID: fileID, line: line)
     }
+    public func maxHeight(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line) -> Self {
+        lengthProp("max-height", .variable(variable), fileID: fileID, line: line)
+    }
+    public static func maxHeight(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line)
+        -> Self
+    { Self().maxHeight(variable, fileID: fileID, line: line) }
     public func minBlockSize(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         lengthProp("min-block-size", length, fileID: fileID, line: line)
     }
     public static func minBlockSize(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         Self().minBlockSize(length, fileID: fileID, line: line)
     }
+    public func minBlockSize(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line) -> Self {
+        lengthProp("min-block-size", .variable(variable), fileID: fileID, line: line)
+    }
+    public static func minBlockSize(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line)
+        -> Self
+    { Self().minBlockSize(variable, fileID: fileID, line: line) }
     public func minInlineSize(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         lengthProp("min-inline-size", length, fileID: fileID, line: line)
     }
     public static func minInlineSize(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         Self().minInlineSize(length, fileID: fileID, line: line)
     }
+    public func minInlineSize(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line) -> Self {
+        lengthProp("min-inline-size", .variable(variable), fileID: fileID, line: line)
+    }
+    public static func minInlineSize(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line)
+        -> Self
+    { Self().minInlineSize(variable, fileID: fileID, line: line) }
     public func inset(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         lengthProp("inset", length, fileID: fileID, line: line)
     }
     public static func inset(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         Self().inset(length, fileID: fileID, line: line)
+    }
+    public func inset(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line) -> Self {
+        lengthProp("inset", .variable(variable), fileID: fileID, line: line)
+    }
+    public static func inset(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line) -> Self {
+        Self().inset(variable, fileID: fileID, line: line)
     }
     public func insetInline(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         lengthProp("inset-inline", length, fileID: fileID, line: line)
@@ -249,89 +304,180 @@ extension CSSRuleItem {
     public static func insetInline(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         Self().insetInline(length, fileID: fileID, line: line)
     }
+    public func insetInline(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line) -> Self {
+        lengthProp("inset-inline", .variable(variable), fileID: fileID, line: line)
+    }
+    public static func insetInline(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line)
+        -> Self
+    { Self().insetInline(variable, fileID: fileID, line: line) }
     public func insetInlineStart(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         lengthProp("inset-inline-start", length, fileID: fileID, line: line)
     }
     public static func insetInlineStart(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         Self().insetInlineStart(length, fileID: fileID, line: line)
     }
+    public func insetInlineStart(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line)
+        -> Self
+    { lengthProp("inset-inline-start", .variable(variable), fileID: fileID, line: line) }
+    public static func insetInlineStart(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line)
+        -> Self
+    { Self().insetInlineStart(variable, fileID: fileID, line: line) }
     public func insetInlineEnd(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         lengthProp("inset-inline-end", length, fileID: fileID, line: line)
     }
     public static func insetInlineEnd(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         Self().insetInlineEnd(length, fileID: fileID, line: line)
     }
+    public func insetInlineEnd(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line) -> Self
+    { lengthProp("inset-inline-end", .variable(variable), fileID: fileID, line: line) }
+    public static func insetInlineEnd(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line)
+        -> Self
+    { Self().insetInlineEnd(variable, fileID: fileID, line: line) }
     public func insetBlockStart(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         lengthProp("inset-block-start", length, fileID: fileID, line: line)
     }
     public static func insetBlockStart(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         Self().insetBlockStart(length, fileID: fileID, line: line)
     }
+    public func insetBlockStart(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line) -> Self
+    { lengthProp("inset-block-start", .variable(variable), fileID: fileID, line: line) }
+    public static func insetBlockStart(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line)
+        -> Self
+    { Self().insetBlockStart(variable, fileID: fileID, line: line) }
     public func insetBlockEnd(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         lengthProp("inset-block-end", length, fileID: fileID, line: line)
     }
     public static func insetBlockEnd(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         Self().insetBlockEnd(length, fileID: fileID, line: line)
     }
+    public func insetBlockEnd(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line) -> Self {
+        lengthProp("inset-block-end", .variable(variable), fileID: fileID, line: line)
+    }
+    public static func insetBlockEnd(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line)
+        -> Self
+    { Self().insetBlockEnd(variable, fileID: fileID, line: line) }
     public func marginBlockStart(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         lengthProp("margin-block-start", length, fileID: fileID, line: line)
     }
     public static func marginBlockStart(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         Self().marginBlockStart(length, fileID: fileID, line: line)
     }
+    public func marginBlockStart(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line)
+        -> Self
+    { lengthProp("margin-block-start", .variable(variable), fileID: fileID, line: line) }
+    public static func marginBlockStart(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line)
+        -> Self
+    { Self().marginBlockStart(variable, fileID: fileID, line: line) }
     public func marginBlockEnd(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         lengthProp("margin-block-end", length, fileID: fileID, line: line)
     }
     public static func marginBlockEnd(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         Self().marginBlockEnd(length, fileID: fileID, line: line)
     }
+    public func marginBlockEnd(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line) -> Self
+    { lengthProp("margin-block-end", .variable(variable), fileID: fileID, line: line) }
+    public static func marginBlockEnd(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line)
+        -> Self
+    { Self().marginBlockEnd(variable, fileID: fileID, line: line) }
     public func marginInlineStart(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         lengthProp("margin-inline-start", length, fileID: fileID, line: line)
     }
     public static func marginInlineStart(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         Self().marginInlineStart(length, fileID: fileID, line: line)
     }
+    public func marginInlineStart(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line)
+        -> Self
+    { lengthProp("margin-inline-start", .variable(variable), fileID: fileID, line: line) }
+    public static func marginInlineStart(
+        _ variable: CSSVariable<CSSLength>,
+        fileID: String = #fileID,
+        line: Int = #line
+    ) -> Self { Self().marginInlineStart(variable, fileID: fileID, line: line) }
     public func marginInlineEnd(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         lengthProp("margin-inline-end", length, fileID: fileID, line: line)
     }
     public static func marginInlineEnd(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         Self().marginInlineEnd(length, fileID: fileID, line: line)
     }
+    public func marginInlineEnd(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line) -> Self
+    { lengthProp("margin-inline-end", .variable(variable), fileID: fileID, line: line) }
+    public static func marginInlineEnd(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line)
+        -> Self
+    { Self().marginInlineEnd(variable, fileID: fileID, line: line) }
     public func paddingBlockStart(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         lengthProp("padding-block-start", length, fileID: fileID, line: line)
     }
     public static func paddingBlockStart(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         Self().paddingBlockStart(length, fileID: fileID, line: line)
     }
+    public func paddingBlockStart(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line)
+        -> Self
+    { lengthProp("padding-block-start", .variable(variable), fileID: fileID, line: line) }
+    public static func paddingBlockStart(
+        _ variable: CSSVariable<CSSLength>,
+        fileID: String = #fileID,
+        line: Int = #line
+    ) -> Self { Self().paddingBlockStart(variable, fileID: fileID, line: line) }
     public func paddingBlockEnd(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         lengthProp("padding-block-end", length, fileID: fileID, line: line)
     }
     public static func paddingBlockEnd(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         Self().paddingBlockEnd(length, fileID: fileID, line: line)
     }
+    public func paddingBlockEnd(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line) -> Self
+    { lengthProp("padding-block-end", .variable(variable), fileID: fileID, line: line) }
+    public static func paddingBlockEnd(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line)
+        -> Self
+    { Self().paddingBlockEnd(variable, fileID: fileID, line: line) }
     public func paddingInlineStart(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         lengthProp("padding-inline-start", length, fileID: fileID, line: line)
     }
     public static func paddingInlineStart(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         Self().paddingInlineStart(length, fileID: fileID, line: line)
     }
+    public func paddingInlineStart(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line)
+        -> Self
+    { lengthProp("padding-inline-start", .variable(variable), fileID: fileID, line: line) }
+    public static func paddingInlineStart(
+        _ variable: CSSVariable<CSSLength>,
+        fileID: String = #fileID,
+        line: Int = #line
+    ) -> Self { Self().paddingInlineStart(variable, fileID: fileID, line: line) }
     public func paddingInlineEnd(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         lengthProp("padding-inline-end", length, fileID: fileID, line: line)
     }
     public static func paddingInlineEnd(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         Self().paddingInlineEnd(length, fileID: fileID, line: line)
     }
+    public func paddingInlineEnd(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line)
+        -> Self
+    { lengthProp("padding-inline-end", .variable(variable), fileID: fileID, line: line) }
+    public static func paddingInlineEnd(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line)
+        -> Self
+    { Self().paddingInlineEnd(variable, fileID: fileID, line: line) }
     public func flexBasis(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         lengthProp("flex-basis", length, fileID: fileID, line: line)
     }
     public static func flexBasis(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         Self().flexBasis(length, fileID: fileID, line: line)
     }
+    public func flexBasis(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line) -> Self {
+        lengthProp("flex-basis", .variable(variable), fileID: fileID, line: line)
+    }
+    public static func flexBasis(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line)
+        -> Self
+    { Self().flexBasis(variable, fileID: fileID, line: line) }
     public func rowGap(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         lengthProp("row-gap", length, fileID: fileID, line: line)
     }
     public static func rowGap(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         Self().rowGap(length, fileID: fileID, line: line)
+    }
+    public func rowGap(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line) -> Self {
+        lengthProp("row-gap", .variable(variable), fileID: fileID, line: line)
+    }
+    public static func rowGap(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line) -> Self {
+        Self().rowGap(variable, fileID: fileID, line: line)
     }
     public func columnGap(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         lengthProp("column-gap", length, fileID: fileID, line: line)
@@ -339,53 +485,164 @@ extension CSSRuleItem {
     public static func columnGap(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         Self().columnGap(length, fileID: fileID, line: line)
     }
+    public func columnGap(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line) -> Self {
+        lengthProp("column-gap", .variable(variable), fileID: fileID, line: line)
+    }
+    public static func columnGap(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line)
+        -> Self
+    { Self().columnGap(variable, fileID: fileID, line: line) }
     public func scrollPaddingInline(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         lengthProp("scroll-padding-inline", length, fileID: fileID, line: line)
     }
     public static func scrollPaddingInline(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         Self().scrollPaddingInline(length, fileID: fileID, line: line)
     }
+    public func scrollPaddingInline(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line)
+        -> Self
+    { lengthProp("scroll-padding-inline", .variable(variable), fileID: fileID, line: line) }
+    public static func scrollPaddingInline(
+        _ variable: CSSVariable<CSSLength>,
+        fileID: String = #fileID,
+        line: Int = #line
+    ) -> Self { Self().scrollPaddingInline(variable, fileID: fileID, line: line) }
     public func fontSize(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         lengthProp("font-size", length, fileID: fileID, line: line)
     }
     public static func fontSize(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         Self().fontSize(length, fileID: fileID, line: line)
     }
+    public func fontSize(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line) -> Self {
+        lengthProp("font-size", .variable(variable), fileID: fileID, line: line)
+    }
+    public static func fontSize(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line) -> Self
+    { Self().fontSize(variable, fileID: fileID, line: line) }
     public func letterSpacing(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         lengthProp("letter-spacing", length, fileID: fileID, line: line)
     }
     public static func letterSpacing(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         Self().letterSpacing(length, fileID: fileID, line: line)
     }
+    public func letterSpacing(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line) -> Self {
+        lengthProp("letter-spacing", .variable(variable), fileID: fileID, line: line)
+    }
+    public static func letterSpacing(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line)
+        -> Self
+    { Self().letterSpacing(variable, fileID: fileID, line: line) }
     public func textUnderlineOffset(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         lengthProp("text-underline-offset", length, fileID: fileID, line: line)
     }
     public static func textUnderlineOffset(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         Self().textUnderlineOffset(length, fileID: fileID, line: line)
     }
+    public func textUnderlineOffset(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line)
+        -> Self
+    { lengthProp("text-underline-offset", .variable(variable), fileID: fileID, line: line) }
+    public static func textUnderlineOffset(
+        _ variable: CSSVariable<CSSLength>,
+        fileID: String = #fileID,
+        line: Int = #line
+    ) -> Self { Self().textUnderlineOffset(variable, fileID: fileID, line: line) }
     public func verticalAlign(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         lengthProp("vertical-align", length, fileID: fileID, line: line)
     }
     public static func verticalAlign(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         Self().verticalAlign(length, fileID: fileID, line: line)
     }
+    public func verticalAlign(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line) -> Self {
+        lengthProp("vertical-align", .variable(variable), fileID: fileID, line: line)
+    }
+    public static func verticalAlign(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line)
+        -> Self
+    { Self().verticalAlign(variable, fileID: fileID, line: line) }
     public func borderRadius(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         lengthProp("border-radius", length, fileID: fileID, line: line)
     }
     public static func borderRadius(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         Self().borderRadius(length, fileID: fileID, line: line)
     }
+    public func borderRadius(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line) -> Self {
+        lengthProp("border-radius", .variable(variable), fileID: fileID, line: line)
+    }
+    public static func borderRadius(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line)
+        -> Self
+    { Self().borderRadius(variable, fileID: fileID, line: line) }
+    public func borderTopLeftRadius(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
+        lengthProp("border-top-left-radius", length, fileID: fileID, line: line)
+    }
+    public static func borderTopLeftRadius(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
+        Self().borderTopLeftRadius(length, fileID: fileID, line: line)
+    }
+    public func borderTopLeftRadius(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line)
+        -> Self
+    { lengthProp("border-top-left-radius", .variable(variable), fileID: fileID, line: line) }
+    public static func borderTopLeftRadius(
+        _ variable: CSSVariable<CSSLength>,
+        fileID: String = #fileID,
+        line: Int = #line
+    ) -> Self { Self().borderTopLeftRadius(variable, fileID: fileID, line: line) }
+    public func borderTopRightRadius(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
+        lengthProp("border-top-right-radius", length, fileID: fileID, line: line)
+    }
+    public static func borderTopRightRadius(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
+        Self().borderTopRightRadius(length, fileID: fileID, line: line)
+    }
+    public func borderTopRightRadius(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line)
+        -> Self
+    { lengthProp("border-top-right-radius", .variable(variable), fileID: fileID, line: line) }
+    public static func borderTopRightRadius(
+        _ variable: CSSVariable<CSSLength>,
+        fileID: String = #fileID,
+        line: Int = #line
+    ) -> Self { Self().borderTopRightRadius(variable, fileID: fileID, line: line) }
+    public func borderBottomRightRadius(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
+        lengthProp("border-bottom-right-radius", length, fileID: fileID, line: line)
+    }
+    public static func borderBottomRightRadius(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self
+    { Self().borderBottomRightRadius(length, fileID: fileID, line: line) }
+    public func borderBottomRightRadius(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line)
+        -> Self
+    { lengthProp("border-bottom-right-radius", .variable(variable), fileID: fileID, line: line) }
+    public static func borderBottomRightRadius(
+        _ variable: CSSVariable<CSSLength>,
+        fileID: String = #fileID,
+        line: Int = #line
+    ) -> Self { Self().borderBottomRightRadius(variable, fileID: fileID, line: line) }
+    public func borderBottomLeftRadius(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
+        lengthProp("border-bottom-left-radius", length, fileID: fileID, line: line)
+    }
+    public static func borderBottomLeftRadius(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self
+    { Self().borderBottomLeftRadius(length, fileID: fileID, line: line) }
+    public func borderBottomLeftRadius(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line)
+        -> Self
+    { lengthProp("border-bottom-left-radius", .variable(variable), fileID: fileID, line: line) }
+    public static func borderBottomLeftRadius(
+        _ variable: CSSVariable<CSSLength>,
+        fileID: String = #fileID,
+        line: Int = #line
+    ) -> Self { Self().borderBottomLeftRadius(variable, fileID: fileID, line: line) }
     public func outlineOffset(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         lengthProp("outline-offset", length, fileID: fileID, line: line)
     }
     public static func outlineOffset(_ length: CSSLength, fileID: String = #fileID, line: Int = #line) -> Self {
         Self().outlineOffset(length, fileID: fileID, line: line)
     }
+    public func outlineOffset(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line) -> Self {
+        lengthProp("outline-offset", .variable(variable), fileID: fileID, line: line)
+    }
+    public static func outlineOffset(_ variable: CSSVariable<CSSLength>, fileID: String = #fileID, line: Int = #line)
+        -> Self
+    { Self().outlineOffset(variable, fileID: fileID, line: line) }
     public func color(_ color: CSSColor, fileID: String = #fileID, line: Int = #line) -> Self {
         colorProp("color", color, fileID: fileID, line: line)
     }
     public static func color(_ color: CSSColor, fileID: String = #fileID, line: Int = #line) -> Self {
         Self().color(color, fileID: fileID, line: line)
+    }
+    public func color(_ variable: CSSVariable<CSSColor>, fileID: String = #fileID, line: Int = #line) -> Self {
+        colorProp("color", .variable(variable), fileID: fileID, line: line)
+    }
+    public static func color(_ variable: CSSVariable<CSSColor>, fileID: String = #fileID, line: Int = #line) -> Self {
+        Self().color(variable, fileID: fileID, line: line)
     }
     public func background(_ color: CSSColor, fileID: String = #fileID, line: Int = #line) -> Self {
         colorProp("background", color, fileID: fileID, line: line)
@@ -393,24 +650,49 @@ extension CSSRuleItem {
     public static func background(_ color: CSSColor, fileID: String = #fileID, line: Int = #line) -> Self {
         Self().background(color, fileID: fileID, line: line)
     }
+    public func background(_ variable: CSSVariable<CSSColor>, fileID: String = #fileID, line: Int = #line) -> Self {
+        colorProp("background", .variable(variable), fileID: fileID, line: line)
+    }
+    public static func background(_ variable: CSSVariable<CSSColor>, fileID: String = #fileID, line: Int = #line)
+        -> Self
+    { Self().background(variable, fileID: fileID, line: line) }
     public func backgroundColor(_ color: CSSColor, fileID: String = #fileID, line: Int = #line) -> Self {
         colorProp("background-color", color, fileID: fileID, line: line)
     }
     public static func backgroundColor(_ color: CSSColor, fileID: String = #fileID, line: Int = #line) -> Self {
         Self().backgroundColor(color, fileID: fileID, line: line)
     }
+    public func backgroundColor(_ variable: CSSVariable<CSSColor>, fileID: String = #fileID, line: Int = #line) -> Self
+    { colorProp("background-color", .variable(variable), fileID: fileID, line: line) }
+    public static func backgroundColor(_ variable: CSSVariable<CSSColor>, fileID: String = #fileID, line: Int = #line)
+        -> Self
+    { Self().backgroundColor(variable, fileID: fileID, line: line) }
     public func borderColor(_ color: CSSColor, fileID: String = #fileID, line: Int = #line) -> Self {
         colorProp("border-color", color, fileID: fileID, line: line)
     }
     public static func borderColor(_ color: CSSColor, fileID: String = #fileID, line: Int = #line) -> Self {
         Self().borderColor(color, fileID: fileID, line: line)
     }
+    public func borderColor(_ variable: CSSVariable<CSSColor>, fileID: String = #fileID, line: Int = #line) -> Self {
+        colorProp("border-color", .variable(variable), fileID: fileID, line: line)
+    }
+    public static func borderColor(_ variable: CSSVariable<CSSColor>, fileID: String = #fileID, line: Int = #line)
+        -> Self
+    { Self().borderColor(variable, fileID: fileID, line: line) }
     public func textDecorationColor(_ color: CSSColor, fileID: String = #fileID, line: Int = #line) -> Self {
         colorProp("text-decoration-color", color, fileID: fileID, line: line)
     }
     public static func textDecorationColor(_ color: CSSColor, fileID: String = #fileID, line: Int = #line) -> Self {
         Self().textDecorationColor(color, fileID: fileID, line: line)
     }
+    public func textDecorationColor(_ variable: CSSVariable<CSSColor>, fileID: String = #fileID, line: Int = #line)
+        -> Self
+    { colorProp("text-decoration-color", .variable(variable), fileID: fileID, line: line) }
+    public static func textDecorationColor(
+        _ variable: CSSVariable<CSSColor>,
+        fileID: String = #fileID,
+        line: Int = #line
+    ) -> Self { Self().textDecorationColor(variable, fileID: fileID, line: line) }
     public func zIndex(_ value: Int) -> Self { prop("z-index", "\(value)") }
     public static func zIndex(_ value: Int) -> Self { Self().zIndex(value) }
     public func order(_ value: Int) -> Self { prop("order", "\(value)") }
@@ -423,36 +705,95 @@ extension CSSRuleItem {
     public static func border(_ width: CSSLength, _ style: CSSVisualValue.BorderStyle, _ color: CSSColor) -> Self {
         Self().border(width, style, color)
     }
+    public func border(_ width: CSSLength, _ style: CSSVisualValue.BorderStyle, _ color: CSSVariable<CSSColor>) -> Self
+    { border(width, style, .variable(color)) }
+    public static func border(_ width: CSSLength, _ style: CSSVisualValue.BorderStyle, _ color: CSSVariable<CSSColor>)
+        -> Self
+    { Self().border(width, style, color) }
     public func borderBlockStart(_ width: CSSLength, _ style: CSSVisualValue.BorderStyle, _ color: CSSColor) -> Self {
         prop("border-block-start", "\(width.cssText) \(style.cssText) \(color.cssText)")
     }
     public static func borderBlockStart(_ width: CSSLength, _ style: CSSVisualValue.BorderStyle, _ color: CSSColor)
         -> Self
     { Self().borderBlockStart(width, style, color) }
+    public func borderBlockStart(
+        _ width: CSSLength,
+        _ style: CSSVisualValue.BorderStyle,
+        _ color: CSSVariable<CSSColor>
+    ) -> Self { borderBlockStart(width, style, .variable(color)) }
+    public static func borderBlockStart(
+        _ width: CSSLength,
+        _ style: CSSVisualValue.BorderStyle,
+        _ color: CSSVariable<CSSColor>
+    ) -> Self { Self().borderBlockStart(width, style, color) }
     public func borderBlockEnd(_ width: CSSLength, _ style: CSSVisualValue.BorderStyle, _ color: CSSColor) -> Self {
         prop("border-block-end", "\(width.cssText) \(style.cssText) \(color.cssText)")
     }
     public static func borderBlockEnd(_ width: CSSLength, _ style: CSSVisualValue.BorderStyle, _ color: CSSColor)
         -> Self
     { Self().borderBlockEnd(width, style, color) }
+    public func borderBlockEnd(_ width: CSSLength, _ style: CSSVisualValue.BorderStyle, _ color: CSSVariable<CSSColor>)
+        -> Self
+    { borderBlockEnd(width, style, .variable(color)) }
+    public static func borderBlockEnd(
+        _ width: CSSLength,
+        _ style: CSSVisualValue.BorderStyle,
+        _ color: CSSVariable<CSSColor>
+    ) -> Self { Self().borderBlockEnd(width, style, color) }
     public func borderInlineStart(_ width: CSSLength, _ style: CSSVisualValue.BorderStyle, _ color: CSSColor) -> Self {
         prop("border-inline-start", "\(width.cssText) \(style.cssText) \(color.cssText)")
     }
     public static func borderInlineStart(_ width: CSSLength, _ style: CSSVisualValue.BorderStyle, _ color: CSSColor)
         -> Self
     { Self().borderInlineStart(width, style, color) }
+    public func borderInlineStart(
+        _ width: CSSLength,
+        _ style: CSSVisualValue.BorderStyle,
+        _ color: CSSVariable<CSSColor>
+    ) -> Self { borderInlineStart(width, style, .variable(color)) }
+    public static func borderInlineStart(
+        _ width: CSSLength,
+        _ style: CSSVisualValue.BorderStyle,
+        _ color: CSSVariable<CSSColor>
+    ) -> Self { Self().borderInlineStart(width, style, color) }
     public func outline(_ width: CSSLength, _ style: CSSVisualValue.BorderStyle, _ color: CSSColor) -> Self {
         prop("outline", "\(width.cssText) \(style.cssText) \(color.cssText)")
     }
     public static func outline(_ width: CSSLength, _ style: CSSVisualValue.BorderStyle, _ color: CSSColor) -> Self {
         Self().outline(width, style, color)
     }
+    public func outline(_ width: CSSLength, _ style: CSSVisualValue.BorderStyle, _ color: CSSVariable<CSSColor>) -> Self
+    { outline(width, style, .variable(color)) }
+    public static func outline(_ width: CSSLength, _ style: CSSVisualValue.BorderStyle, _ color: CSSVariable<CSSColor>)
+        -> Self
+    { Self().outline(width, style, color) }
 
     public func flex(_ grow: Double) -> Self { prop("flex", CSSNumberFormat.format(grow)) }
     public static func flex(_ grow: Double) -> Self { Self().flex(grow) }
 
+    public func flexGrow(_ grow: Double) -> Self { prop("flex-grow", CSSNumberFormat.format(grow)) }
+    public static func flexGrow(_ grow: Double) -> Self { Self().flexGrow(grow) }
+
+    public func flexShrink(_ shrink: Double) -> Self { prop("flex-shrink", CSSNumberFormat.format(shrink)) }
+    public static func flexShrink(_ shrink: Double) -> Self { Self().flexShrink(shrink) }
+
     public func flexNone() -> Self { prop("flex", "none") }
     public static func flexNone() -> Self { Self().flexNone() }
+
+    public func boxShadow(_ value: String) -> Self { prop("box-shadow", value) }
+    public static func boxShadow(_ value: String) -> Self { Self().boxShadow(value) }
+
+    public func animation(_ value: String) -> Self { prop("animation", value) }
+    public static func animation(_ value: String) -> Self { Self().animation(value) }
+
+    public func animationTimeline(_ value: String) -> Self { prop("animation-timeline", value) }
+    public static func animationTimeline(_ value: String) -> Self { Self().animationTimeline(value) }
+
+    public func animationRange(_ value: String) -> Self { prop("animation-range", value) }
+    public static func animationRange(_ value: String) -> Self { Self().animationRange(value) }
+
+    public func transitionNone() -> Self { prop("transition", "none") }
+    public static func transitionNone() -> Self { Self().transitionNone() }
 
     public func flex(_ grow: Double, _ shrink: Double, _ basis: CSSLength) -> Self {
         prop("flex", "\(CSSNumberFormat.format(grow)) \(CSSNumberFormat.format(shrink)) \(basis.cssText)")

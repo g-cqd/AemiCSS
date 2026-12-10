@@ -40,11 +40,60 @@ extension CSSLength {
     public static func pt(_ value: Double) -> Self { .dimension(value, .pt) }
     public static func fr(_ value: Double) -> Self { .dimension(value, .fr) }
     public static func percent(_ value: Double) -> Self { .dimension(value, .percent) }
-    public static func + (lhs: CSSLength, rhs: CSSLength) -> CSSCalcExpr { .add(.term(lhs), .term(rhs)) }
-    public static func - (lhs: CSSLength, rhs: CSSLength) -> CSSCalcExpr { .sub(.term(lhs), .term(rhs)) }
-    public static func * (lhs: CSSLength, rhs: Double) -> CSSCalcExpr { .mul(.term(lhs), rhs) }
-    public static func * (lhs: Double, rhs: CSSLength) -> CSSCalcExpr { .mul(.term(rhs), lhs) }
-    public static func / (lhs: CSSLength, rhs: Double) -> CSSCalcExpr { .div(.term(lhs), rhs) }
+}
+
+extension Double {
+    public var px: CSSLength { .dimension(self, .px) }
+    public var rem: CSSLength { .dimension(self, .rem) }
+    public var em: CSSLength { .dimension(self, .em) }
+    public var ch: CSSLength { .dimension(self, .ch) }
+    public var ex: CSSLength { .dimension(self, .ex) }
+    public var vw: CSSLength { .dimension(self, .vw) }
+    public var vh: CSSLength { .dimension(self, .vh) }
+    public var dvw: CSSLength { .dimension(self, .dvw) }
+    public var dvh: CSSLength { .dimension(self, .dvh) }
+    public var svw: CSSLength { .dimension(self, .svw) }
+    public var svh: CSSLength { .dimension(self, .svh) }
+    public var vi: CSSLength { .dimension(self, .vi) }
+    public var vb: CSSLength { .dimension(self, .vb) }
+    public var cqi: CSSLength { .dimension(self, .cqi) }
+    public var cqb: CSSLength { .dimension(self, .cqb) }
+    public var cqw: CSSLength { .dimension(self, .cqw) }
+    public var cqh: CSSLength { .dimension(self, .cqh) }
+    public var mm: CSSLength { .dimension(self, .mm) }
+    public var cm: CSSLength { .dimension(self, .cm) }
+    public var pt: CSSLength { .dimension(self, .pt) }
+    public var fr: CSSLength { .dimension(self, .fr) }
+    public var pct: CSSLength { .dimension(self, .percent) }
+    public var ms: CSSTime { .ms(self) }
+    public var s: CSSTime { .s(self) }
+}
+
+extension Int {
+    public var px: CSSLength { .dimension(Double(self), .px) }
+    public var rem: CSSLength { .dimension(Double(self), .rem) }
+    public var em: CSSLength { .dimension(Double(self), .em) }
+    public var ch: CSSLength { .dimension(Double(self), .ch) }
+    public var ex: CSSLength { .dimension(Double(self), .ex) }
+    public var vw: CSSLength { .dimension(Double(self), .vw) }
+    public var vh: CSSLength { .dimension(Double(self), .vh) }
+    public var dvw: CSSLength { .dimension(Double(self), .dvw) }
+    public var dvh: CSSLength { .dimension(Double(self), .dvh) }
+    public var svw: CSSLength { .dimension(Double(self), .svw) }
+    public var svh: CSSLength { .dimension(Double(self), .svh) }
+    public var vi: CSSLength { .dimension(Double(self), .vi) }
+    public var vb: CSSLength { .dimension(Double(self), .vb) }
+    public var cqi: CSSLength { .dimension(Double(self), .cqi) }
+    public var cqb: CSSLength { .dimension(Double(self), .cqb) }
+    public var cqw: CSSLength { .dimension(Double(self), .cqw) }
+    public var cqh: CSSLength { .dimension(Double(self), .cqh) }
+    public var mm: CSSLength { .dimension(Double(self), .mm) }
+    public var cm: CSSLength { .dimension(Double(self), .cm) }
+    public var pt: CSSLength { .dimension(Double(self), .pt) }
+    public var fr: CSSLength { .dimension(Double(self), .fr) }
+    public var pct: CSSLength { .dimension(Double(self), .percent) }
+    public var ms: CSSTime { .ms(Double(self)) }
+    public var s: CSSTime { .s(Double(self)) }
 }
 
 extension CSSCalcExpr {
@@ -229,6 +278,114 @@ extension CSSSelector {
     public var marker: CSSSelector { appending(.pseudoElement("marker")) }
     public var webkitScrollbar: CSSSelector { appending(.pseudoElement("-webkit-scrollbar")) }
 }
+
+// MARK: - v3 Statement-Based Stylesheet & Rule Block DSL
+
+public func LayerOrder(_ layers: CSSLayer...) -> CSSNode {
+    CSSNode([.layerOrder(layers)])
+}
+public func Layer(_ layer: CSSLayer, @CSSStyleSheetBuilder _ body: () -> [CSSNode.Entry]) -> CSSNode {
+    CSSNode.layer(layer, body)
+}
+public func Rule(_ selector: CSSSelector, preserved: Bool = false, @CSSRuleBuilder _ body: () -> [CSSRuleItem.Entry])
+    -> CSSNode
+{
+    CSSNode.rule(selector, preserved: preserved, body)
+}
+public func Rule(
+    _ selectors: CSSSelector...,
+    preserved: Bool = false,
+    @CSSRuleBuilder _ body: () -> [CSSRuleItem.Entry]
+) -> CSSNode {
+    let combined: CSSSelector = selectors.count == 1 ? selectors[0] : .list(selectors)
+    return CSSNode.rule(combined, preserved: preserved, body)
+}
+public func Rule(_ cssClass: CSSClass, preserved: Bool = false, @CSSRuleBuilder _ body: () -> [CSSRuleItem.Entry])
+    -> CSSNode
+{
+    CSSNode.rule(.class(cssClass), preserved: preserved, body)
+}
+public func Rule(_ classes: CSSClass..., preserved: Bool = false, @CSSRuleBuilder _ body: () -> [CSSRuleItem.Entry])
+    -> CSSNode
+{
+    let combined: CSSSelector = classes.count == 1 ? .class(classes[0]) : .list(classes.map(CSSSelector.class))
+    return CSSNode.rule(combined, preserved: preserved, body)
+}
+public func Media(_ query: CSSMediaQuery, @CSSStyleSheetBuilder _ body: () -> [CSSNode.Entry]) -> CSSNode {
+    CSSNode.media(query, body)
+}
+public func Supports(_ condition: CSSCondition, @CSSStyleSheetBuilder _ body: () -> [CSSNode.Entry]) -> CSSNode {
+    CSSNode.supports(condition, body)
+}
+public func Container(name: String? = nil, _ query: String, @CSSStyleSheetBuilder _ body: () -> [CSSNode.Entry])
+    -> CSSNode
+{
+    CSSNode.container(name: name, query, body)
+}
+public func FontFace(
+    family: String,
+    url: String,
+    format: String = "woff2",
+    weight: CSSTypographyValue.FontWeight = .regular,
+    style: CSSTypographyValue.FontStyle = .normal,
+    display: CSSTypographyValue.FontDisplay = .swap
+) -> CSSNode {
+    CSSNode.fontFace(family: family, url: url, format: format, weight: weight, style: style, display: display)
+}
+public func PageRule(pseudo: String? = nil, @CSSRuleBuilder _ body: () -> [CSSRuleItem.Entry]) -> CSSNode {
+    CSSNode.page(pseudo: pseudo, body)
+}
+
+public func Hover(@CSSRuleBuilder _ body: () -> [CSSRuleItem.Entry]) -> CSSRuleItem { CSSRuleItem.hover(body) }
+public func Focus(@CSSRuleBuilder _ body: () -> [CSSRuleItem.Entry]) -> CSSRuleItem { CSSRuleItem.focus(body) }
+public func FocusVisible(@CSSRuleBuilder _ body: () -> [CSSRuleItem.Entry]) -> CSSRuleItem {
+    CSSRuleItem.focusVisible(body)
+}
+public func FirstChild(@CSSRuleBuilder _ body: () -> [CSSRuleItem.Entry]) -> CSSRuleItem {
+    CSSRuleItem.firstChild(body)
+}
+public func LastChild(@CSSRuleBuilder _ body: () -> [CSSRuleItem.Entry]) -> CSSRuleItem { CSSRuleItem.lastChild(body) }
+public func Before(@CSSRuleBuilder _ body: () -> [CSSRuleItem.Entry]) -> CSSRuleItem { CSSRuleItem.before(body) }
+public func After(@CSSRuleBuilder _ body: () -> [CSSRuleItem.Entry]) -> CSSRuleItem { CSSRuleItem.after(body) }
+public func Marker(@CSSRuleBuilder _ body: () -> [CSSRuleItem.Entry]) -> CSSRuleItem { CSSRuleItem.marker(body) }
+public func WebkitScrollbar(@CSSRuleBuilder _ body: () -> [CSSRuleItem.Entry]) -> CSSRuleItem {
+    CSSRuleItem.webkitScrollbar(body)
+}
+public func Qualifier(_ selector: CSSSelector, @CSSRuleBuilder _ body: () -> [CSSRuleItem.Entry]) -> CSSRuleItem {
+    CSSRuleItem.qualifier(selector, body)
+}
+public func Child(_ selector: CSSSelector, @CSSRuleBuilder _ body: () -> [CSSRuleItem.Entry]) -> CSSRuleItem {
+    CSSRuleItem.child(selector, body)
+}
+public func Child(_ cssClass: CSSClass, @CSSRuleBuilder _ body: () -> [CSSRuleItem.Entry]) -> CSSRuleItem {
+    CSSRuleItem.child(.class(cssClass), body)
+}
+public func Descendant(_ selector: CSSSelector, @CSSRuleBuilder _ body: () -> [CSSRuleItem.Entry]) -> CSSRuleItem {
+    CSSRuleItem.descendant(selector, body)
+}
+public func Descendant(_ cssClass: CSSClass, @CSSRuleBuilder _ body: () -> [CSSRuleItem.Entry]) -> CSSRuleItem {
+    CSSRuleItem.descendant(.class(cssClass), body)
+}
+public func AdjacentSibling(_ selector: CSSSelector, @CSSRuleBuilder _ body: () -> [CSSRuleItem.Entry]) -> CSSRuleItem {
+    CSSRuleItem.adjacentSibling(selector, body)
+}
+public func AdjacentSibling(_ cssClass: CSSClass, @CSSRuleBuilder _ body: () -> [CSSRuleItem.Entry]) -> CSSRuleItem {
+    CSSRuleItem.adjacentSibling(.class(cssClass), body)
+}
+public func SubsequentSibling(_ selector: CSSSelector, @CSSRuleBuilder _ body: () -> [CSSRuleItem.Entry]) -> CSSRuleItem
+{ CSSRuleItem.subsequentSibling(selector, body) }
+public func SubsequentSibling(_ cssClass: CSSClass, @CSSRuleBuilder _ body: () -> [CSSRuleItem.Entry]) -> CSSRuleItem {
+    CSSRuleItem.subsequentSibling(.class(cssClass), body)
+}
+public func Media(_ query: CSSMediaQuery, @CSSRuleBuilder _ body: () -> [CSSRuleItem.Entry]) -> CSSRuleItem {
+    CSSRuleItem.media(query, body)
+}
+public func Supports(_ condition: CSSCondition, @CSSRuleBuilder _ body: () -> [CSSRuleItem.Entry]) -> CSSRuleItem {
+    CSSRuleItem.supports(condition, body)
+}
+public func Container(name: String? = nil, _ query: String, @CSSRuleBuilder _ body: () -> [CSSRuleItem.Entry])
+    -> CSSRuleItem
+{ CSSRuleItem.container(name: name, query, body) }
 
 @resultBuilder
 public enum CSSRuleBuilder {

@@ -69,6 +69,13 @@ public indirect enum CSSSelector: Sendable, Hashable {
     /// Descendant combinator (`lhs rhs`).
     public static func >> (lhs: Self, rhs: Self) -> Self { .combined(lhs, .descendant, rhs) }
 
+    /// Chainable left-associative combinator helpers avoiding Swift operator precedence pitfalls.
+    public func combining(_ combinator: CSSCombinator, _ rhs: Self) -> Self { .combined(self, combinator, rhs) }
+    public func descendant(_ rhs: Self) -> Self { combining(.descendant, rhs) }
+    public func child(_ rhs: Self) -> Self { combining(.child, rhs) }
+    public func adjacent(_ rhs: Self) -> Self { combining(.nextSibling, rhs) }
+    public func sibling(_ rhs: Self) -> Self { combining(.subsequentSibling, rhs) }
+
     /// Appends a compound qualifier (pseudo-class, pseudo-element, class, or attribute) to this selector.
     public func appending(_ qualifier: CSSSelector) -> CSSSelector {
         switch self {

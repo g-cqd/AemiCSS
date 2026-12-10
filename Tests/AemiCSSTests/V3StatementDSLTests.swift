@@ -1,0 +1,97 @@
+import AemiCSS
+import AemiCSSLinter
+import Testing
+
+@Suite("AemiCSS v3 · Statement DSL, Postfix Units, Safe Calc & Keyframes")
+struct V3StatementDSLTests {
+    @Test("calc(.zero - len) emits valid 0px, unary negation works, and CSSVariable arithmetic flattens")
+    func safeCalcAndVariableArithmetic() {
+        let space3 = CSSVariable<CSSLength>("--space-3")
+        let space5 = CSSVariable<CSSLength>("--space-5")
+
+        #expect((CSSLength.zero - 0.55.rem).cssText == "calc(0px - 0.55rem)")
+        #expect((-0.55.rem).cssText == "-0.55rem")
+        #expect((-space5).cssText == "calc(var(--space-5) * -1)")
+        #expect((7.5.rem + space5 - space3).cssText == "calc(7.5rem + var(--space-5) - var(--space-3))")
+        #expect((100.pct + 1.1.rem).cssText == "calc(100% + 1.1rem)")
+        #expect((2 * (space5 - space3)).cssText == "calc((var(--space-5) - var(--space-3)) * 2)")
+        #expect(140.ms.cssText == "140ms")
+        #expect(0.5.s.cssText == "0.5s")
+    }
+
+    @Test("Statement-based StyleSheet, native for-in loops, Keyframes, and typed modern properties serialize cleanly")
+    func statementDSLAndKeyframes() {
+        let fg = CSSVariable<CSSColor>("--fg")
+        let surface = CSSVariable<CSSColor>("--surface")
+        let ruleColor = CSSVariable<CSSColor>("--rule")
+        let space3 = CSSVariable<CSSLength>("--space-3")
+        let card = CSSClass("card")
+        let langs: [(String, String)] = [("swift", "#F05138"), ("shell", "#89e051")]
+
+        let sheet = StyleSheet {
+            LayerOrder(.tokens, .components, .overrides)
+            Keyframes("es-stroke-out") {
+                From { opacity(1) }
+                At(50.pct) { opacity(0.5) }
+                To { opacity(0) }
+            }
+            Layer(.components) {
+                Rule(card) {
+                    display(.grid)
+                    alignSelf(.center)
+                    justifySelf(.start)
+                    padding(0.42.rem, 0.55.rem)
+                    margin(.inline, -0.55.rem)
+                    gap(.column, space3)
+                    color(fg)
+                    background(surface)
+                    border(1.px, .solid, ruleColor)
+                    borderStyle(.dashed)
+                    borderTopLeftRadius(999.px)
+                    boxDecorationBreak(.clone)
+                    animation("es-stroke-out linear both")
+                    animationTimeline("scroll(root)")
+                    animationRange("0px 44px")
+                    Hover {
+                        borderStyle(.solid)
+                        transform(.scaleX(-1))
+                    }
+                    Media(.raw("(prefers-reduced-motion:reduce)")) {
+                        transitionNone()
+                    }
+                }
+            }
+            Layer(.overrides) {
+                for (lang, hex) in langs {
+                    Rule(CSSClass("lang-\(lang)")) {
+                        background(.literal(hex))
+                        flexGrow(1)
+                    }
+                }
+            }
+        }
+
+        let css = CSSSerializer.serialize(sheet.flattened())
+        #expect(css.contains("@keyframes es-stroke-out{from{opacity:1}50%{opacity:0.5}to{opacity:0}}"))
+        #expect(css.contains("padding:0.42rem 0.55rem"))
+        #expect(css.contains("margin-inline:-0.55rem"))
+        #expect(css.contains("column-gap:var(--space-3)"))
+        #expect(css.contains("align-self:center"))
+        #expect(css.contains("justify-self:start"))
+        #expect(css.contains("border-style:dashed"))
+        #expect(css.contains("border-top-left-radius:999px"))
+        #expect(css.contains("box-decoration-break:clone"))
+        #expect(css.contains("animation-timeline:scroll(root)"))
+        #expect(css.contains("transform:scaleX(-1)"))
+        #expect(css.contains("transition:none"))
+        #expect(css.contains(".lang-swift{background:#F05138;flex-grow:1}"))
+        #expect(css.contains(".lang-shell{background:#89e051;flex-grow:1}"))
+    }
+
+    @Test("Chainable left-associative selector combinators avoid operator precedence traps")
+    func chainableSelectors() {
+        let nav = CSSClass("nav")
+        let link = CSSSelector.class(nav).child(.element("ul")).descendant(.element("a")).hover
+        #expect(CSSSerializer.serialize(link) == ".nav>ul a:hover")
+    }
+}
