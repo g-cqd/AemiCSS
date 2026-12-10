@@ -138,6 +138,18 @@ extension CSSRuleItem {
     }
     public func fontKerning(_ value: CSSTypographyValue.FontKerning) -> Self { prop("font-kerning", value.cssText) }
     public static func fontKerning(_ value: CSSTypographyValue.FontKerning) -> Self { Self().fontKerning(value) }
+    public func fontOpticalSizing(_ value: CSSTypographyValue.FontOpticalSizing) -> Self {
+        prop("font-optical-sizing", value.cssText)
+    }
+    public static func fontOpticalSizing(_ value: CSSTypographyValue.FontOpticalSizing) -> Self {
+        Self().fontOpticalSizing(value)
+    }
+    public func webkitFontSmoothing(_ value: CSSTypographyValue.FontSmoothing) -> Self {
+        prop("-webkit-font-smoothing", value.cssText)
+    }
+    public static func webkitFontSmoothing(_ value: CSSTypographyValue.FontSmoothing) -> Self {
+        Self().webkitFontSmoothing(value)
+    }
     public func fontSynthesis(_ value: CSSTypographyValue.FontSynthesis) -> Self {
         prop("font-synthesis", value.cssText)
     }

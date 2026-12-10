@@ -45,6 +45,12 @@ public func fontVariantLigatures(_ value: CSSTypographyValue.FontVariantLigature
     CSSRuleItem.fontVariantLigatures(value)
 }
 public func fontKerning(_ value: CSSTypographyValue.FontKerning) -> CSSRuleItem { CSSRuleItem.fontKerning(value) }
+public func fontOpticalSizing(_ value: CSSTypographyValue.FontOpticalSizing) -> CSSRuleItem {
+    CSSRuleItem.fontOpticalSizing(value)
+}
+public func webkitFontSmoothing(_ value: CSSTypographyValue.FontSmoothing) -> CSSRuleItem {
+    CSSRuleItem.webkitFontSmoothing(value)
+}
 public func fontSynthesis(_ value: CSSTypographyValue.FontSynthesis) -> CSSRuleItem { CSSRuleItem.fontSynthesis(value) }
 public func textRendering(_ value: CSSTypographyValue.TextRendering) -> CSSRuleItem { CSSRuleItem.textRendering(value) }
 public func lineHeight(_ value: CSSTypographyValue.LineHeight) -> CSSRuleItem { CSSRuleItem.lineHeight(value) }
