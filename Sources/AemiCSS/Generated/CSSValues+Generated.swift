@@ -445,6 +445,8 @@ public enum CSSVisualValue {
         case pointer
         case help
         case text
+        case grab
+        case grabbing
         case notAllowed = "not-allowed"
         public var cssText: String { rawValue }
     }
