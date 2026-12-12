@@ -38,8 +38,8 @@ func familyDependency(_ name: String, from version: Version) -> Package.Dependen
 }
 
 var packageDependencies: [Package.Dependency] = [
-    familyDependency("Aemi", from: "0.1.6"),
-    familyDependency("AemiHTML", from: "0.1.2"),
+    familyDependency("Aemi", from: "0.1.7"),
+    familyDependency("AemiHTML", from: "0.1.3"),
     .package(url: "https://github.com/swiftlang/swift-syntax.git", "603.0.0" ..< "605.0.0")
 ]
 

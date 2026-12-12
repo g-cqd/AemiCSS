@@ -5,16 +5,16 @@
 /// 4. Dependency-preserving alphabetical ordering (Kahn's lexicographic topological sort) to maximize
 ///    LZ77/Brotli/Zstd backward match lengths at zero runtime cost.
 enum CSSDeclarationCanonicalizer {
-    private static let lengthZeroUnits: Set<String> = [
-        "px", "rem", "em", "ex", "ch", "vw", "vh", "dvw", "dvh", "svw", "svh",
-        "vi", "vb", "cqi", "cqb", "cqw", "cqh", "pt", "mm", "cm", "in", "pc"
-    ]
+    private static let lengthZeroUnits: Set<String> = Set(
+        "px rem em ex ch vw vh dvw dvh svw svh vi vb cqi cqb cqw cqh pt mm cm in pc"
+            .split(separator: " ").map(String.init)
+    )
 
     /// Properties where `0<unit>` must NOT be stripped (e.g. `flex`, `animation`, custom properties).
-    private static let preserveZeroUnitProperties: Set<String> = [
-        "flex", "flex-basis", "animation", "animation-duration", "animation-delay",
-        "transition", "transition-duration", "transition-delay"
-    ]
+    private static let preserveZeroUnitProperties: Set<String> = Set(
+        "flex flex-basis animation animation-duration animation-delay transition transition-duration transition-delay"
+            .split(separator: " ").map(String.init)
+    )
 
     static func canonicalize(_ declarations: [CSSDeclaration]) -> [CSSDeclaration] {
         guard !declarations.isEmpty else { return [] }
@@ -118,22 +118,13 @@ enum CSSDeclarationCanonicalizer {
         out.reserveCapacity(parts.count)
         for part in parts {
             var token = String(part)
-            token = shortenHexToken(token)
+            if token.hasPrefix("#"), token.count == 7 {
+                token = CSSColor.shortenHex(token)
+            }
             token = minifyNumericToken(token, stripZeroUnits: stripZeroUnits)
             out.append(token)
         }
         return out.joined(separator: " ")
-    }
-
-    private static func shortenHexToken(_ token: String) -> String {
-        guard token.hasPrefix("#"), token.count == 7 else { return token }
-        let lower = token.lowercased()
-        let chars = Array(lower.dropFirst())
-        guard chars.allSatisfy(\.isHexDigit) else { return token }
-        if chars[0] == chars[1], chars[2] == chars[3], chars[4] == chars[5] {
-            return "#\(chars[0])\(chars[2])\(chars[4])"
-        }
-        return lower
     }
 
     private static func minifyNumericToken(_ token: String, stripZeroUnits: Bool) -> String {

@@ -165,10 +165,11 @@ public indirect enum CSSColor: CSSValue, ExpressibleByStringLiteral {
         return String([table[clamped >> 4], table[clamped & 0xF]])
     }
 
-    private static func shortenHex(_ raw: String) -> String {
+    static func shortenHex(_ raw: String) -> String {
         let lower = raw.lowercased()
         guard lower.hasPrefix("#"), lower.count == 7 else { return lower }
         let chars = Array(lower.dropFirst())
+        guard chars.allSatisfy(\.isHexDigit) else { return raw }
         if chars[0] == chars[1], chars[2] == chars[3], chars[4] == chars[5] {
             return "#\(chars[0])\(chars[2])\(chars[4])"
         }
@@ -179,21 +180,21 @@ public indirect enum CSSColor: CSSValue, ExpressibleByStringLiteral {
         let trimmed = raw.trimmingPrefix { $0.isWhitespace }
         guard trimmed.hasPrefix("#") else { return nil }
         let body = trimmed.dropFirst()
-        if body.count == 3 || body.count == 6 {
-            return RGB(hex: String(trimmed)).map { Layer($0, opacity: 1.0) }
-        }
-        if body.count == 4 {
-            guard let rgb = RGB(hex: "#\(body.prefix(3))"), let aNib = Int(String(body.suffix(1)), radix: 16) else {
+        switch body.count {
+            case 3, 6:
+                return RGB(hex: String(trimmed)).map { Layer($0, opacity: 1.0) }
+            case 4, 8:
+                let rgbLen = body.count == 4 ? 3 : 6
+                let alphaScale = body.count == 4 ? 17 : 1
+                guard
+                    let rgb = RGB(hex: "#\(body.prefix(rgbLen))"),
+                    let aVal = Int(String(body.dropFirst(rgbLen)), radix: 16)
+                else {
+                    return nil
+                }
+                return Layer(rgb, opacity: Double(aVal * alphaScale) / 255.0)
+            default:
                 return nil
-            }
-            return Layer(rgb, opacity: Double(aNib * 17) / 255.0)
         }
-        if body.count == 8 {
-            guard let rgb = RGB(hex: "#\(body.prefix(6))"), let aByte = Int(String(body.suffix(2)), radix: 16) else {
-                return nil
-            }
-            return Layer(rgb, opacity: Double(aByte) / 255.0)
-        }
-        return nil
     }
 }

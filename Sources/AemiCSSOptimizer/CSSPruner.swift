@@ -148,19 +148,15 @@ enum CSSPruner {
 
     static func buildVariableMap(flat: FlattenedStyleSheet, preserved: Set<String>) -> [String: String] {
         var counts: [String: Int] = [:]
-        for rule in flat.rules {
-            for decl in rule.declarations {
+        func countDecls(_ declarations: [CSSDeclaration]) {
+            for decl in declarations {
                 if decl.property.hasPrefix("--") { counts[decl.property, default: 0] += 1 }
                 for ref in CSSVariableName.extractReferences(in: decl.value) { counts[ref, default: 0] += 1 }
             }
         }
+        for rule in flat.rules { countDecls(rule.declarations) }
         for kf in flat.keyframes {
-            for stop in kf.stops {
-                for decl in stop.declarations {
-                    if decl.property.hasPrefix("--") { counts[decl.property, default: 0] += 1 }
-                    for ref in CSSVariableName.extractReferences(in: decl.value) { counts[ref, default: 0] += 1 }
-                }
-            }
+            for stop in kf.stops { countDecls(stop.declarations) }
         }
         return ClassCompactor.buildVariableMap(variables: counts, preserved: preserved)
     }

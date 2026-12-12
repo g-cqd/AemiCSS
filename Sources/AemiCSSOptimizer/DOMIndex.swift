@@ -160,13 +160,6 @@ public struct DOMIndex: Sendable {
         }
     }
 
-    /// Returns a `RoaringBitmap` of all matching element indices for `selector`.
-    func matchedBitmap(for selector: CSSSelector) -> RoaringBitmap {
-        var bm = RoaringBitmap()
-        for idx in matchedElements(for: selector) { bm.insert(UInt32(idx)) }
-        return bm
-    }
-
     /// True iff at least one element in this document matches `selector`.
     public func matchesAny(_ selector: CSSSelector) -> Bool {
         switch selector {

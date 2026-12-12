@@ -97,31 +97,36 @@ public enum AemiCSSLinter {
             let ratio = Contrast.ratio(fg, bg)
             if ratio < minimumRatio {
                 let formatted = CSSNumberFormat.format(ratio, maxFractionDigits: 2)
-                out.append(
-                    CSSDiagnostic(
-                        severity: .warning,
-                        ruleID: "css.lowContrast",
-                        message: "\(label) (\(scheme) mode) contrast ratio \(formatted):1 is below \(minimumRatio):1",
-                        location: location
-                    )
+                appendContrastWarning(
+                    ruleID: "css.lowContrast",
+                    message: "\(label) (\(scheme) mode) contrast ratio \(formatted):1 is below \(minimumRatio):1",
+                    location: location,
+                    into: &out
                 )
             }
             if let minimumAPCA {
                 let lc = abs(APCA.contrast(text: fg, background: bg))
                 if lc < minimumAPCA {
                     let formatted = CSSNumberFormat.format(lc, maxFractionDigits: 1)
-                    out.append(
-                        CSSDiagnostic(
-                            severity: .warning,
-                            ruleID: "css.lowAPCA",
-                            message: "\(label) (\(scheme) mode) APCA |Lc| \(formatted) is below \(minimumAPCA)",
-                            location: location
-                        )
+                    appendContrastWarning(
+                        ruleID: "css.lowAPCA",
+                        message: "\(label) (\(scheme) mode) APCA |Lc| \(formatted) is below \(minimumAPCA)",
+                        location: location,
+                        into: &out
                     )
                 }
             }
         }
         return out
+    }
+
+    private static func appendContrastWarning(
+        ruleID: String,
+        message: String,
+        location: CSSSourceLocation?,
+        into out: inout [CSSDiagnostic]
+    ) {
+        out.append(CSSDiagnostic(severity: .warning, ruleID: ruleID, message: message, location: location))
     }
 
     private static func validateSelector(_ selector: CSSSelector, into out: inout [CSSDiagnostic]) {
