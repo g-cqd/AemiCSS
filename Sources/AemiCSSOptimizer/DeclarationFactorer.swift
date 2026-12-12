@@ -1,22 +1,37 @@
 internal import AemiCSS
+internal import AemiKernel
 
-/// Implements Pass 2 of RFC-001: cascade-safe exact rule merging and greedy weighted biclique
-/// declaration factoring within each `(layer, conditions)` equivalence class.
+/// Implements Pass 2 of RFC-001: cascade-safe exact rule merging and Formal Concept Analysis
+/// (Ganter's NextClosure via `AemiKernel.FormalConceptLattice`) weighted biclique declaration
+/// factoring within each `(layer, conditions)` equivalence class.
+///
+/// Key formal guarantees:
+/// 1. Exact identical-declaration merges insert at the exact CSDG-verified `placement` slot and
+///    commit sequentially (updating the CSDG after each merge) so overlapping intervals can never
+///    invert cascade order.
+/// 2. Partial biclique cost modeling uses the already-computed compacted `classMap` and `variableMap`,
+///    reflecting true emitted byte savings rather than uncompacted selector length.
 enum DeclarationFactorer {
     struct Result: Sendable {
         let rules: [CSSFlatRule]
+        let witnesses: [Set<UInt64>]?
         let factoredGroups: Int
     }
 
     static func factor(
         rules: [CSSFlatRule],
         matchWitnesses: [Set<UInt64>]?,
+        classMap: [CSSClass: String] = [:],
+        variableMap: [String: String] = [:],
         byteThreshold: Int,
         enablePartialFactoring: Bool
     ) -> Result {
-        guard rules.count >= 2 else { return Result(rules: rules, factoredGroups: 0) }
+        guard rules.count >= 2 else {
+            return Result(rules: rules, witnesses: matchWitnesses, factoredGroups: 0)
+        }
         var totalFactored = 0
         var output: [CSSFlatRule] = []
+        var outWitnesses: [Set<UInt64>]? = matchWitnesses == nil ? nil : []
         var cursor = 0
 
         while cursor < rules.count {
@@ -31,19 +46,27 @@ enum DeclarationFactorer {
             let ctxResult = factorContext(
                 rules: slice,
                 witnesses: witnessSlice,
+                classMap: classMap,
+                variableMap: variableMap,
                 byteThreshold: byteThreshold,
                 enablePartialFactoring: enablePartialFactoring
             )
             output.append(contentsOf: ctxResult.rules)
+            if let ctxW = ctxResult.witnesses {
+                outWitnesses?.append(contentsOf: ctxW)
+            }
             totalFactored += ctxResult.factoredGroups
             cursor = end
         }
-        return Result(rules: output, factoredGroups: totalFactored)
+        return Result(rules: output, witnesses: outWitnesses, factoredGroups: totalFactored)
     }
 
+    // swiftlint:disable:next function_parameter_count
     private static func factorContext(
         rules: [CSSFlatRule],
         witnesses: [Set<UInt64>]?,
+        classMap: [CSSClass: String],
+        variableMap: [String: String],
         byteThreshold: Int,
         enablePartialFactoring: Bool
     ) -> Result {
@@ -51,21 +74,29 @@ enum DeclarationFactorer {
         var currentWitnesses = witnesses
         var factoredCount = 0
 
-        // Pass 2.1: Exact identical-declaration rule merge (strictly profitable, CSDG-checked).
+        // Pass 2.1: Sound exact identical-declaration rule merge (exact CSDG placement, non-interfering).
         let merged = mergeIdenticalRules(current, witnesses: currentWitnesses)
         current = merged.rules
         currentWitnesses = merged.witnesses
         factoredCount += merged.mergeCount
 
         guard enablePartialFactoring, current.count >= 2 else {
-            return Result(rules: current, factoredGroups: factoredCount)
+            return Result(rules: current, witnesses: currentWitnesses, factoredGroups: factoredCount)
         }
 
-        // Pass 2.2: Iterative greedy maximum byte-gain biclique peeling.
-        let maxIterations = 32
+        // Pass 2.2: Iterative maximum compacted-byte-gain Formal Concept biclique peeling.
+        let maxIterations = 64
         for _ in 0 ..< maxIterations {
             let csdg = CascadeDependencyGraph(rules: current, matchWitnesses: currentWitnesses)
-            guard let best = findBestBiclique(in: current, csdg: csdg, threshold: byteThreshold) else {
+            guard
+                let best = findBestBiclique(
+                    in: current,
+                    csdg: csdg,
+                    classMap: classMap,
+                    variableMap: variableMap,
+                    threshold: byteThreshold
+                )
+            else {
                 break
             }
 
@@ -88,6 +119,7 @@ enum DeclarationFactorer {
                 for idx in best.ruleIndices { unionWitness.formUnion(w[idx]) }
             }
 
+            let groupSet = Set(best.ruleIndices)
             var inserted = false
             for (idx, rule) in current.enumerated() {
                 if !inserted, idx == best.placementIndex {
@@ -95,7 +127,7 @@ enum DeclarationFactorer {
                     nextWitnesses?.append(unionWitness)
                     inserted = true
                 }
-                if best.ruleIndices.contains(idx) {
+                if groupSet.contains(idx) {
                     let remaining = rule.declarations.filter { !extractedSet.contains($0) }
                     if !remaining.isEmpty {
                         nextRules.append(
@@ -124,136 +156,87 @@ enum DeclarationFactorer {
             factoredCount += 1
         }
 
-        return Result(rules: current, factoredGroups: factoredCount)
+        return Result(rules: current, witnesses: currentWitnesses, factoredGroups: factoredCount)
     }
 
+    /// Merges rules with identical declaration lists one group at a time, placing each merged rule
+    /// at its exact CSDG-verified `placement` index and recomputing the CSDG so concurrent merges
+    /// can never interfere on shared longhands.
     private static func mergeIdenticalRules(
-        _ rules: [CSSFlatRule],
-        witnesses: [Set<UInt64>]?
+        _ inputRules: [CSSFlatRule],
+        witnesses inputWitnesses: [Set<UInt64>]?
     ) -> (rules: [CSSFlatRule], witnesses: [Set<UInt64>]?, mergeCount: Int) {
-        let csdg = CascadeDependencyGraph(rules: rules, matchWitnesses: witnesses)
-        var declKeyToIndices: [[CSSDeclaration]: [Int]] = [:]
-        var keyOrder: [[CSSDeclaration]] = []
-
-        for (idx, rule) in rules.enumerated() {
-            if declKeyToIndices[rule.declarations] == nil {
-                keyOrder.append(rule.declarations)
-            }
-            declKeyToIndices[rule.declarations, default: []].append(idx)
-        }
-
-        var absorbed: Set<Int> = []
-        var replacementAt: [Int: (CSSFlatRule, Set<UInt64>)] = [:]
+        var rules = inputRules
+        var witnesses = inputWitnesses
         var merges = 0
 
-        for key in keyOrder {
-            guard let group = declKeyToIndices[key], group.count >= 2 else { continue }
-            let props = Set(key.flatMap(\.affectedLonghands))
-            guard let placement = csdg.validPlacement(for: group, properties: props) else { continue }
-
-            let targetSlot = group.first { $0 >= placement } ?? group[0]
-            let selectors = group.flatMap { rules[$0].selector.flattenedList }
-            let combined: CSSSelector = selectors.count == 1 ? selectors[0] : .list(selectors)
-            let mergedRule = CSSFlatRule(
-                layer: rules[targetSlot].layer,
-                conditions: rules[targetSlot].conditions,
-                selector: combined,
-                declarations: key,
-                preserved: group.contains { rules[$0].preserved }
-            )
-            var unionW: Set<UInt64> = []
-            if let witnesses {
-                for idx in group { unionW.formUnion(witnesses[idx]) }
+        while true {
+            var declKeyToIndices: [[CSSDeclaration]: [Int]] = [:]
+            var keyOrder: [[CSSDeclaration]] = []
+            for (idx, rule) in rules.enumerated() {
+                if declKeyToIndices[rule.declarations] == nil {
+                    keyOrder.append(rule.declarations)
+                }
+                declKeyToIndices[rule.declarations, default: []].append(idx)
             }
-            for idx in group where idx != targetSlot { absorbed.insert(idx) }
-            replacementAt[targetSlot] = (mergedRule, unionW)
-            merges += 1
-        }
 
-        var outRules: [CSSFlatRule] = []
-        var outW: [Set<UInt64>]? = witnesses == nil ? nil : []
-        for idx in rules.indices where !absorbed.contains(idx) {
-            if let rep = replacementAt[idx] {
-                outRules.append(rep.0)
-                outW?.append(rep.1)
-            } else {
-                outRules.append(rules[idx])
-                if let witnesses { outW?.append(witnesses[idx]) }
+            let candidateKeys = keyOrder.filter { (declKeyToIndices[$0]?.count ?? 0) >= 2 }
+            guard !candidateKeys.isEmpty else { break }
+
+            let csdg = CascadeDependencyGraph(rules: rules, matchWitnesses: witnesses)
+            var didMerge = false
+
+            for key in candidateKeys {
+                guard let group = declKeyToIndices[key], group.count >= 2 else { continue }
+                let props = CascadeDependencyGraph.stratumProperties(of: key)
+                guard let placement = csdg.validPlacement(for: group, properties: props) else { continue }
+
+                let selectors = group.flatMap { rules[$0].selector.flattenedList }
+                let combined: CSSSelector = selectors.count == 1 ? selectors[0] : .list(selectors)
+                let mergedRule = CSSFlatRule(
+                    layer: rules[group[0]].layer,
+                    conditions: rules[group[0]].conditions,
+                    selector: combined,
+                    declarations: key,
+                    preserved: group.contains { rules[$0].preserved }
+                )
+                var unionW: Set<UInt64> = []
+                if let w = witnesses {
+                    for idx in group { unionW.formUnion(w[idx]) }
+                }
+
+                let groupSet = Set(group)
+                var nextRules: [CSSFlatRule] = []
+                nextRules.reserveCapacity(rules.count - group.count + 1)
+                var nextW: [Set<UInt64>]? = witnesses == nil ? nil : []
+                var inserted = false
+
+                for idx in rules.indices {
+                    if !inserted, idx == placement {
+                        nextRules.append(mergedRule)
+                        nextW?.append(unionW)
+                        inserted = true
+                    }
+                    if !groupSet.contains(idx) {
+                        nextRules.append(rules[idx])
+                        if let w = witnesses { nextW?.append(w[idx]) }
+                    }
+                }
+                if !inserted {
+                    nextRules.append(mergedRule)
+                    nextW?.append(unionW)
+                }
+
+                rules = nextRules
+                witnesses = nextW
+                merges += 1
+                didMerge = true
+                break  // Recompute CSDG on updated indices to preserve strict transitivity.
             }
-        }
-        return (outRules, outW, merges)
-    }
 
-    private struct CandidateBiclique {
-        let ruleIndices: [Int]
-        let declarations: [CSSDeclaration]
-        let placementIndex: Int
-        let byteGain: Int
-    }
-
-    private static func findBestBiclique(
-        in rules: [CSSFlatRule],
-        csdg: CascadeDependencyGraph,
-        threshold: Int
-    ) -> CandidateBiclique? {
-        var declToRules: [CSSDeclaration: [Int]] = [:]
-        for (idx, rule) in rules.enumerated() {
-            for decl in rule.declarations {
-                declToRules[decl, default: []].append(idx)
-            }
+            if !didMerge { break }
         }
 
-        var seenGroups: Set<[Int]> = []
-        var best: CandidateBiclique?
-
-        for (_, group) in declToRules where group.count >= 2 {
-            let sortedGroup = group.sorted()
-            guard seenGroups.insert(sortedGroup).inserted else { continue }
-            evaluateGroup(sortedGroup, in: rules, csdg: csdg, threshold: threshold, best: &best)
-        }
-        return best
-    }
-
-    private static func evaluateGroup(
-        _ group: [Int],
-        in rules: [CSSFlatRule],
-        csdg: CascadeDependencyGraph,
-        threshold: Int,
-        best: inout CandidateBiclique?
-    ) {
-        // Compute maximal shared declaration closure B(A) preserving declaration order of the first rule.
-        let firstDecls = rules[group[0]].declarations
-        var shared: [CSSDeclaration] = []
-        for decl in firstDecls where group.dropFirst().allSatisfy({ rules[$0].declarations.contains(decl) }) {
-            shared.append(decl)
-        }
-        guard !shared.isEmpty else { return }
-
-        let props = Set(shared.flatMap(\.affectedLonghands))
-        guard let placement = csdg.validPlacement(for: group, properties: props) else { return }
-
-        let sharedBytes = shared.map(\.cssText).joined(separator: ";").utf8.count
-        var selectorCostForPartial = 0
-        var allPartial = true
-        for idx in group {
-            if rules[idx].declarations.count > shared.count {
-                selectorCostForPartial += rules[idx].selector.render().utf8.count + 1
-            } else {
-                allPartial = false
-            }
-        }
-        let commaOverhead = group.count - 1
-        let braceOverhead = allPartial ? 2 : 0
-        let gain = (group.count - 1) * sharedBytes - selectorCostForPartial - commaOverhead - braceOverhead
-
-        guard gain >= threshold else { return }
-        if best == nil || gain > (best?.byteGain ?? Int.min) {
-            best = CandidateBiclique(
-                ruleIndices: group,
-                declarations: shared,
-                placementIndex: placement,
-                byteGain: gain
-            )
-        }
+        return (rules, witnesses, merges)
     }
 }

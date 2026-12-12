@@ -38,8 +38,8 @@ func familyDependency(_ name: String, from version: Version) -> Package.Dependen
 }
 
 var packageDependencies: [Package.Dependency] = [
-    familyDependency("Aemi", from: "0.1.3"),
-    familyDependency("AemiHTML", from: "0.1.0"),
+    familyDependency("Aemi", from: "0.1.6"),
+    familyDependency("AemiHTML", from: "0.1.2"),
     .package(url: "https://github.com/swiftlang/swift-syntax.git", "603.0.0" ..< "605.0.0")
 ]
 
@@ -75,7 +75,8 @@ let package = Package(
             dependencies: [
                 "AemiCSSMacros",
                 .product(name: "AemiColor", package: "Aemi"),
-                .product(name: "AemiKernel", package: "Aemi")
+                .product(name: "AemiKernel", package: "Aemi"),
+                .product(name: "AemiKernels", package: "Aemi")
             ],
             swiftSettings: kernelSettings,
             plugins: lintPlugins
@@ -120,7 +121,9 @@ let package = Package(
                 "AemiCSSLinter",
                 "AemiCSSOptimizer",
                 .product(name: "AemiColor", package: "Aemi"),
-                .product(name: "AemiHTML", package: "AemiHTML")
+                .product(name: "AemiHTML", package: "AemiHTML"),
+                .product(name: "AemiKernel", package: "Aemi"),
+                .product(name: "AemiTestKit", package: "Aemi")
             ],
             swiftSettings: testSettings
         )

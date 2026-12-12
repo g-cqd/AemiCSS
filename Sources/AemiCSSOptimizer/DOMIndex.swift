@@ -1,8 +1,12 @@
 public import AemiCSS
 public import AemiHTML
+internal import AemiKernel
 
-/// Flat, indexed view of an `AemiHTML.HTMLDocument` enabling fast right-to-left CSS selector matching
-/// without recursive walks or repeated string allocations.
+/// Flat, indexed view of an `AemiHTML.HTMLDocument` enabling Stylo/Servo-style fast right-to-left
+/// CSS selector matching with:
+/// 1. Rightmost-compound selector bucketing (`byID`, `byClass`, `byTag` — eliminates O(|E|) scans on combinators).
+/// 2. 64-bit ancestor Bloom filters (`AemiKernel.BloomFilter64`) giving O(1) rejection of descendant/child chains.
+/// 3. Single-pass `style="..."` attribute harvesting for sound dead-variable & at-rule pruning.
 public struct DOMIndex: Sendable {
     public struct ElementRecord: Sendable {
         public let tag: String
@@ -13,6 +17,14 @@ public struct DOMIndex: Sendable {
         public let prevElementSibling: Int
         public let isFirstChild: Bool
         public let isLastChild: Bool
+        /// 64-bit Bloom filter of all ancestor elements' tags, classes, and IDs (excluding self).
+        internal let ancestorBloom: BloomFilter64
+    }
+
+    private enum BloomNS {
+        static let tag: UInt8 = 1
+        static let cls: UInt8 = 2
+        static let id: UInt8 = 3
     }
 
     public let elements: [ElementRecord]
@@ -20,8 +32,10 @@ public struct DOMIndex: Sendable {
     public let byClass: [String: [Int]]
     public let byID: [String: [Int]]
     public let classFrequencies: [String: Int]
+    /// All non-empty inline `style="..."` attribute values present in the document.
+    public let inlineStyleValues: [String]
 
-    /// Indexes every element node of `document` in a single `O(E)` pass.
+    /// Indexes every element node of `document` in a single `O(E)` preorder pass.
     public init(document: HTMLDocument) {
         var nodeToElem: [HTMLDocument.Node: Int] = [:]
         var rawNodes: [HTMLDocument.Node] = []
@@ -33,10 +47,13 @@ public struct DOMIndex: Sendable {
 
         var records: [ElementRecord] = []
         records.reserveCapacity(rawNodes.count)
+        var selfBlooms: [BloomFilter64] = []
+        selfBlooms.reserveCapacity(rawNodes.count)
         var tagBuckets: [String: [Int]] = [:]
         var classBuckets: [String: [Int]] = [:]
         var idBuckets: [String: [Int]] = [:]
         var classCounts: [String: Int] = [:]
+        var inlineStyles: [String] = []
 
         for (idx, node) in rawNodes.enumerated() {
             let tag = String(decoding: document.name(node), as: UTF8.self).lowercased()
@@ -57,6 +74,8 @@ public struct DOMIndex: Sendable {
                             classCounts[cls, default: 0] += 1
                         }
                     }
+                } else if name == "style", !value.isEmpty {
+                    inlineStyles.append(value)
                 }
             }
 
@@ -65,6 +84,18 @@ public struct DOMIndex: Sendable {
             let prevSib = Self.adjacentElement(in: document, from: node, forward: false)
             let nextSib = Self.adjacentElement(in: document, from: node, forward: true)
             let prevIdx = prevSib.isNone ? -1 : (nodeToElem[prevSib] ?? -1)
+
+            // Preorder guarantees parentIdx < idx, so ancestorBloom builds in O(1) per element.
+            let ancestorBloom: BloomFilter64 =
+                parentIdx >= 0
+                ? records[parentIdx].ancestorBloom.union(selfBlooms[parentIdx])
+                : BloomFilter64()
+
+            var ownBloom = BloomFilter64()
+            ownBloom.insert(tag, namespace: BloomNS.tag)
+            if let elemID { ownBloom.insert(elemID, namespace: BloomNS.id) }
+            for cls in classSet { ownBloom.insert(cls, namespace: BloomNS.cls) }
+            selfBlooms.append(ownBloom)
 
             records.append(
                 ElementRecord(
@@ -75,7 +106,8 @@ public struct DOMIndex: Sendable {
                     parent: parentIdx,
                     prevElementSibling: prevIdx,
                     isFirstChild: prevSib.isNone,
-                    isLastChild: nextSib.isNone
+                    isLastChild: nextSib.isNone,
+                    ancestorBloom: ancestorBloom
                 )
             )
             tagBuckets[tag, default: []].append(idx)
@@ -88,6 +120,7 @@ public struct DOMIndex: Sendable {
         self.byClass = classBuckets
         self.byID = idBuckets
         self.classFrequencies = classCounts
+        self.inlineStyleValues = inlineStyles
     }
 
     private static func adjacentElement(
@@ -104,29 +137,57 @@ public struct DOMIndex: Sendable {
 
     /// Returns indices of all elements matching `selector` (conservatively matching dynamic pseudo states).
     public func matchedElements(for selector: CSSSelector) -> [Int] {
-        var matched: Set<Int> = []
-        for single in selector.flattenedList {
-            for idx in candidates(for: single) where matches(single, elementIndex: idx) {
-                matched.insert(idx)
-            }
-        }
-        return matched.sorted()
-    }
-
-    /// True iff `selector` matches at least one element in this document.
-    public func matchesAny(_ selector: CSSSelector) -> Bool {
-        for single in selector.flattenedList {
-            for idx in candidates(for: single) where matches(single, elementIndex: idx) {
-                return true
-            }
-        }
-        return false
-    }
-
-    private func candidates(for selector: CSSSelector) -> [Int] {
         switch selector {
-            case .combined(_, _, let rhs):
-                return candidates(for: rhs)
+            case .list(let items):
+                var set = RoaringBitmap()
+                for item in items {
+                    for idx in matchedElements(for: item) { set.insert(UInt32(idx)) }
+                }
+                var out: [Int] = []
+                out.reserveCapacity(set.cardinality)
+                set.forEach { out.append(Int($0)) }
+                return out
+            default:
+                let candidates = candidateElements(for: selector)
+                let reqBloom = Self.requiredAncestorBloom(for: selector)
+                if reqBloom.isEmpty {
+                    return candidates.filter { matches(selector, elementIndex: $0) }
+                }
+                return candidates.filter { idx in
+                    elements[idx].ancestorBloom.mightContainAll(reqBloom)
+                        && matches(selector, elementIndex: idx)
+                }
+        }
+    }
+
+    /// Returns a `RoaringBitmap` of all matching element indices for `selector`.
+    func matchedBitmap(for selector: CSSSelector) -> RoaringBitmap {
+        var bm = RoaringBitmap()
+        for idx in matchedElements(for: selector) { bm.insert(UInt32(idx)) }
+        return bm
+    }
+
+    /// True iff at least one element in this document matches `selector`.
+    public func matchesAny(_ selector: CSSSelector) -> Bool {
+        switch selector {
+            case .list(let items):
+                return items.contains { matchesAny($0) }
+            default:
+                let reqBloom = Self.requiredAncestorBloom(for: selector)
+                for idx in candidateElements(for: selector) {
+                    if !reqBloom.isEmpty, !elements[idx].ancestorBloom.mightContainAll(reqBloom) {
+                        continue
+                    }
+                    if matches(selector, elementIndex: idx) { return true }
+                }
+                return false
+        }
+    }
+
+    /// Extracts the tightest candidate bucket from the rightmost compound selector (Stylo/Servo style),
+    /// eliminating full-DOM scans for descendant, child, and sibling combinators.
+    private func candidateElements(for selector: CSSSelector) -> [Int] {
+        switch selector {
             case .class(let token):
                 return byClass[token.name] ?? []
             case .id(let idName):
@@ -135,6 +196,8 @@ public struct DOMIndex: Sendable {
                 return byTag[tag.lowercased()] ?? []
             case .root:
                 return byTag["html"] ?? (elements.isEmpty ? [] : [0])
+            case .combined(_, _, let rhs):
+                return candidateElements(for: rhs)
             case .compound(let parts):
                 var best: [Int]?
                 for part in parts {
@@ -155,6 +218,39 @@ public struct DOMIndex: Sendable {
                 return best ?? Array(elements.indices)
             default:
                 return Array(elements.indices)
+        }
+    }
+
+    /// Computes a 64-bit Bloom filter of tag/class/ID hashes that MUST appear on some ancestor
+    /// of any element matching `selector` (for `.descendant` and `.child` combinators).
+    private static func requiredAncestorBloom(for selector: CSSSelector) -> BloomFilter64 {
+        var filter = BloomFilter64()
+        collectRequiredAncestors(selector, into: &filter)
+        return filter
+    }
+
+    private static func collectRequiredAncestors(_ selector: CSSSelector, into filter: inout BloomFilter64) {
+        guard case .combined(let lhs, let comb, _) = selector else { return }
+        if comb == .descendant || comb == .child {
+            collectSelfFilter(lhs, into: &filter)
+        }
+        collectRequiredAncestors(lhs, into: &filter)
+    }
+
+    private static func collectSelfFilter(_ selector: CSSSelector, into filter: inout BloomFilter64) {
+        switch selector {
+            case .element(let tag):
+                filter.insert(tag.lowercased(), namespace: BloomNS.tag)
+            case .class(let token):
+                filter.insert(token.name, namespace: BloomNS.cls)
+            case .id(let idName):
+                filter.insert(idName, namespace: BloomNS.id)
+            case .compound(let parts):
+                for p in parts { collectSelfFilter(p, into: &filter) }
+            case .combined(_, _, let rhs):
+                collectSelfFilter(rhs, into: &filter)
+            default:
+                break
         }
     }
 

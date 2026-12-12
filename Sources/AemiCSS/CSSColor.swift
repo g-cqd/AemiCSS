@@ -57,38 +57,56 @@ public indirect enum CSSColor: CSSValue, ExpressibleByStringLiteral {
         )
     }
 
-    /// Resolves to a concrete `AemiColor.RGB` when static (for light or dark scheme contrast checks).
-    public func resolvedRGB(darkMode: Bool = false) -> RGB? {
+    /// Resolves to a concrete `AemiColor.Layer` (RGB + opacity) when static, using W3C CSS Color 4/5
+    /// compliant `AemiColor.ColorMix` (premultiplied alpha, `p2` normalization, cylindrical OKLCH hue
+    /// interpolation, and OKLCH chroma gamut mapping).
+    public func resolvedLayer(darkMode: Bool = false) -> Layer? {
         switch self {
-            case .rgb(let rgb, _):
-                return rgb
-            case .oklab(let lab, _):
-                return lab.rgb
-            case .oklch(let lch, _):
-                return lch.oklab.rgb
+            case .rgb(let rgb, let alpha):
+                return Layer(rgb, opacity: alpha)
+            case .oklab(let lab, let alpha):
+                return Layer(lab.oklch.gamutMappedRGB, opacity: alpha)
+            case .oklch(let lch, let alpha):
+                return Layer(lch.gamutMappedRGB, opacity: alpha)
             case .hex(let raw):
-                return Self.parseHexRGB(raw)
+                return Self.parseHexLayer(raw)
             case .lightDark(let light, let dark):
-                return (darkMode ? dark : light).resolvedRGB(darkMode: darkMode)
-            case .colorMix(let space, let c1, let p1, let c2, _):
-                guard let r1 = c1.resolvedRGB(darkMode: darkMode), let r2 = c2.resolvedRGB(darkMode: darkMode) else {
+                return (darkMode ? dark : light).resolvedLayer(darkMode: darkMode)
+            case .colorMix(let space, let c1, let p1, let c2, let p2):
+                guard
+                    let l1 = c1.resolvedLayer(darkMode: darkMode),
+                    let l2 = c2.resolvedLayer(darkMode: darkMode)
+                else {
                     return nil
                 }
-                let t = min(max((p1 ?? 50.0) / 100.0, 0.0), 1.0)
-                let mix: (Double, Double) -> Double = { $0 * t + $1 * (1 - t) }
-                if space == .oklab || space == .oklch {
-                    let a = OKLab(r1)
-                    let b = OKLab(r2)
-                    return OKLab(lightness: mix(a.lightness, b.lightness), a: mix(a.a, b.a), b: mix(a.b, b.b)).rgb
-                }
-                return RGB(red: mix(r1.red, r2.red), green: mix(r1.green, r2.green), blue: mix(r1.blue, r2.blue))
+                let mixSpace: ColorMix.Space =
+                    switch space {
+                        case .srgb, .hsl: .srgb
+                        case .srgbLinear: .srgbLinear
+                        case .oklab, .lab: .oklab
+                        case .oklch, .lch: .oklch
+                    }
+                return ColorMix.mix(
+                    in: mixSpace,
+                    first: l1,
+                    firstPercent: p1,
+                    second: l2,
+                    secondPercent: p2
+                )
             case .raw(let text, _):
-                return Self.parseHexRGB(text)
+                return Self.parseHexLayer(text)
             case .variable(_, let fallback):
-                return fallback?.resolvedRGB(darkMode: darkMode)
-            case .currentColor, .transparent, .inherit:
+                return fallback?.resolvedLayer(darkMode: darkMode)
+            case .transparent:
+                return Layer(RGB(red: 0, green: 0, blue: 0), opacity: 0.0)
+            case .currentColor, .inherit:
                 return nil
         }
+    }
+
+    /// Resolves to a concrete `AemiColor.RGB` when static (for light or dark scheme contrast checks).
+    public func resolvedRGB(darkMode: Bool = false) -> RGB? {
+        resolvedLayer(darkMode: darkMode)?.color
     }
 
     public var cssText: String {
@@ -157,18 +175,24 @@ public indirect enum CSSColor: CSSValue, ExpressibleByStringLiteral {
         return lower
     }
 
-    private static func parseHexRGB(_ raw: String) -> RGB? {
+    private static func parseHexLayer(_ raw: String) -> Layer? {
         let trimmed = raw.trimmingPrefix { $0.isWhitespace }
         guard trimmed.hasPrefix("#") else { return nil }
         let body = trimmed.dropFirst()
         if body.count == 3 || body.count == 6 {
-            return RGB(hex: String(trimmed))
+            return RGB(hex: String(trimmed)).map { Layer($0, opacity: 1.0) }
         }
         if body.count == 4 {
-            return RGB(hex: String(body.prefix(3)))
+            guard let rgb = RGB(hex: "#\(body.prefix(3))"), let aNib = Int(String(body.suffix(1)), radix: 16) else {
+                return nil
+            }
+            return Layer(rgb, opacity: Double(aNib * 17) / 255.0)
         }
         if body.count == 8 {
-            return RGB(hex: String(body.prefix(6)))
+            guard let rgb = RGB(hex: "#\(body.prefix(6))"), let aByte = Int(String(body.suffix(2)), radix: 16) else {
+                return nil
+            }
+            return Layer(rgb, opacity: Double(aByte) / 255.0)
         }
         return nil
     }

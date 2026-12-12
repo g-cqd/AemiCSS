@@ -12,12 +12,12 @@ struct EdgeCaseAndMutationTests {
         let red = CSSColor.hex("#ff0000")
         let blue = CSSColor.hex("#0000ff")
 
-        // color-mix in oklab & oklch vs srgb produce measurably different midpoints
+        // color-mix in oklab (Cartesian) vs oklch (cylindrical hue) vs srgb produce distinct midpoints
         let mixOKLab = CSSColor.colorMix(in: .oklab, red, 50, blue).resolvedRGB()
         let mixOKLCH = CSSColor.colorMix(in: .oklch, red, 50, blue).resolvedRGB()
         let mixSRGB = CSSColor.colorMix(in: .srgb, red, 50, blue).resolvedRGB()
         #expect(mixOKLab != nil && mixOKLCH != nil && mixSRGB != nil)
-        #expect(mixOKLab == mixOKLCH)
+        #expect(mixOKLab != mixOKLCH)
         if let lab = mixOKLab, let srgb = mixSRGB {
             #expect(abs(lab.green - srgb.green) > 0.01 || abs(lab.red - srgb.red) > 0.01)
         }

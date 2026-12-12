@@ -106,22 +106,28 @@ public enum AemiCSSOptimizer {
 
         let prunedVars =
             options.pruneUnusedVariables
-            ? CSSPruner.pruneDeadVariables(&flat, preserved: options.preservedVariables) : 0
-        if options.pruneUnusedRules { CSSPruner.pruneAtRules(&flat) }
+            ? CSSPruner.pruneDeadVariables(&flat, indices: indices, preserved: options.preservedVariables) : 0
+        if options.pruneUnusedRules { CSSPruner.pruneAtRules(&flat, indices: indices) }
 
         let classMap = CSSPruner.buildClassMap(flat: flat, indices: indices, options: options)
         let varMap =
             options.compactVariables
             ? CSSPruner.buildVariableMap(flat: flat, preserved: options.preservedVariables) : [:]
 
+        // Re-align witnesses if pruneDeadVariables dropped empty rules.
+        let alignedWitnesses: [Set<UInt64>]? =
+            (prunedVars > 0) ? nil : pass1.witnesses
+
         let factored = DeclarationFactorer.factor(
             rules: flat.rules,
-            matchWitnesses: pass1.witnesses,
+            matchWitnesses: alignedWitnesses,
+            classMap: classMap,
+            variableMap: varMap,
             byteThreshold: options.factoringByteThreshold,
             enablePartialFactoring: options.factorDeclarations
         )
         flat.rules = factored.rules
-        if factored.factoredGroups > 0 {
+        if factored.factoredGroups > 0 || prunedVars > 0 {
             incidence = CSSPruner.recomputeIncidence(rules: flat.rules, indices: indices, isAlwaysLive: isAlwaysLive)
         }
 
@@ -129,6 +135,7 @@ public enum AemiCSSOptimizer {
             flat: flat,
             routes: indices.map(\.route),
             incidence: incidence,
+            matchWitnesses: factored.witnesses,
             classMap: classMap,
             variableMap: varMap,
             strategy: options.bundling

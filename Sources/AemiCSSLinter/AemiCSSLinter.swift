@@ -71,25 +71,31 @@ public enum AemiCSSLinter {
         return diagnostics
     }
 
-    /// Checks WCAG 2.1 contrast ratio between a foreground and background `CSSColor` in both light and dark schemes.
+    /// Checks WCAG 2.1 contrast ratio (and optional APCA `Lc` perceptual lightness contrast) between
+    /// a foreground and background `CSSColor` in both light and dark schemes, compositing translucent
+    /// foreground layers over the background via `AemiColor.Layer`.
     public static func checkContrast(
         foreground: CSSColor,
         background: CSSColor,
         minimumRatio: Double = 4.5,
+        minimumAPCA: Double? = nil,
         label: String,
         location: CSSSourceLocation? = nil
     ) -> [CSSDiagnostic] {
         var out: [CSSDiagnostic] = []
         for darkMode in [false, true] {
             guard
-                let fg = foreground.resolvedRGB(darkMode: darkMode),
-                let bg = background.resolvedRGB(darkMode: darkMode)
+                let fgLayer = foreground.resolvedLayer(darkMode: darkMode),
+                let bgLayer = background.resolvedLayer(darkMode: darkMode)
             else {
                 continue
             }
+            let bg = bgLayer.color
+            let fg = fgLayer.opacity < 0.9999 ? fgLayer.over(bg) : fgLayer.color
+            let scheme = darkMode ? "dark" : "light"
+
             let ratio = Contrast.ratio(fg, bg)
             if ratio < minimumRatio {
-                let scheme = darkMode ? "dark" : "light"
                 let formatted = CSSNumberFormat.format(ratio, maxFractionDigits: 2)
                 out.append(
                     CSSDiagnostic(
@@ -99,6 +105,20 @@ public enum AemiCSSLinter {
                         location: location
                     )
                 )
+            }
+            if let minimumAPCA {
+                let lc = abs(APCA.contrast(text: fg, background: bg))
+                if lc < minimumAPCA {
+                    let formatted = CSSNumberFormat.format(lc, maxFractionDigits: 1)
+                    out.append(
+                        CSSDiagnostic(
+                            severity: .warning,
+                            ruleID: "css.lowAPCA",
+                            message: "\(label) (\(scheme) mode) APCA |Lc| \(formatted) is below \(minimumAPCA)",
+                            location: location
+                        )
+                    )
+                }
             }
         }
         return out
