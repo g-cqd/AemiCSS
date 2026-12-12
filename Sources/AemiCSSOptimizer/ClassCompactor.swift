@@ -18,7 +18,7 @@ public enum ClassCompactor {
             blocked.insert(token.name)
         }
 
-        let compactable = tokens.filter { !$0.preserveName }
+        let compactable = tokens.filter { !$0.preserveName && !reserved.contains($0.name) }
             .sorted { a, b in
                 let fa = (htmlFrequencies[a.name] ?? 0) + (cssFrequencies[a] ?? 0)
                 let fb = (htmlFrequencies[b.name] ?? 0) + (cssFrequencies[b] ?? 0)

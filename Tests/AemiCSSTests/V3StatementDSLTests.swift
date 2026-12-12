@@ -132,4 +132,35 @@ struct V3StatementDSLTests {
         let css = CSSSerializer.serialize(StyleSheet { Rule(link) { opacity(1) } }.flattened())
         #expect(css == ".nav>ul a:hover{opacity:1}")
     }
+
+    @Test(
+        "Ergonomic DSL helpers: appearance, aspectRatio, border(.none), unitless lineHeight, Active, Disabled, Media(.dark) & CSSVariable<Int>"
+    )
+    func ergonomicDSLHelpers() {
+        let cols = CSSVariable<Int>("--tq-cols")
+        let tile = CSSClass("tile")
+        let sheet = StyleSheet {
+            Rule(tile) {
+                set(cols, 4)
+                appearance(.none)
+                aspectRatio(1, 1)
+                border(.none)
+                lineHeight(1.0)
+                Active { opacity(0.85) }
+                Disabled { cursor(.notAllowed) }
+            }
+            Media(.dark) {
+                Rule(tile) { lineHeight(1) }
+            }
+        }
+        let css = CSSSerializer.serialize(sheet.flattened())
+        #expect(css.contains("--tq-cols:4"))
+        #expect(css.contains("appearance:none"))
+        #expect(css.contains("aspect-ratio:1/1"))
+        #expect(css.contains("border:none"))
+        #expect(css.contains("line-height:1"))
+        #expect(css.contains(".tile:active{opacity:.85}"))
+        #expect(css.contains(".tile:disabled{cursor:not-allowed}"))
+        #expect(css.contains("@media (prefers-color-scheme:dark)"))
+    }
 }

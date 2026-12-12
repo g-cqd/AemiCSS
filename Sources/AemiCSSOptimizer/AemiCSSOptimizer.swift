@@ -100,7 +100,12 @@ public enum AemiCSSOptimizer {
         let indices = documents.map { (route: $0.route, dom: DOMIndex(document: $0.document)) }
         let inputRuleCount = input.rules.count
 
-        let pass1 = pruneRulesAndCollectWitnesses(input, indices: indices, prune: options.pruneUnusedRules)
+        let pass1 = pruneRulesAndCollectWitnesses(
+            input,
+            indices: indices,
+            prune: options.pruneUnusedRules,
+            preservedClasses: options.preservedClasses
+        )
         var flat = pass1.sheet
         var incidence = pass1.incidence
 
@@ -128,7 +133,11 @@ public enum AemiCSSOptimizer {
         )
         flat.rules = factored.rules
         if factored.factoredGroups > 0 || prunedVars > 0 {
-            incidence = CSSPruner.recomputeIncidence(rules: flat.rules, indices: indices, isAlwaysLive: isAlwaysLive)
+            let preservedClasses = options.preservedClasses
+            let keepAll = !options.pruneUnusedRules
+            incidence = CSSPruner.recomputeIncidence(rules: flat.rules, indices: indices) { selector in
+                keepAll || isSelectorAlwaysLive(selector, preservedClasses: preservedClasses)
+            }
         }
 
         let bundled = MultiPageBundler.bundle(
@@ -170,7 +179,8 @@ public enum AemiCSSOptimizer {
     private static func pruneRulesAndCollectWitnesses(
         _ input: FlattenedStyleSheet,
         indices: [(route: String, dom: DOMIndex)],
-        prune: Bool
+        prune: Bool,
+        preservedClasses: Set<String>
     ) -> Pass1Result {
         guard !indices.isEmpty else {
             return Pass1Result(sheet: input, witnesses: nil, incidence: [])
@@ -183,9 +193,12 @@ public enum AemiCSSOptimizer {
             var matchedSelectors: [CSSSelector] = []
             var ruleWitness: Set<UInt64> = []
             var pageHits = Array(repeating: false, count: indices.count)
+            var ruleHasAlwaysLive = rule.preserved
 
             for single in rule.selector.flattenedList {
-                var selectorMatched = rule.preserved || isAlwaysLive(single)
+                let alwaysLive = rule.preserved || isSelectorAlwaysLive(single, preservedClasses: preservedClasses)
+                if alwaysLive { ruleHasAlwaysLive = true }
+                var selectorMatched = alwaysLive
                 for (pIdx, entry) in indices.enumerated() {
                     let hits = entry.dom.matchedElements(for: single)
                     if !hits.isEmpty {
@@ -206,11 +219,11 @@ public enum AemiCSSOptimizer {
                         conditions: rule.conditions,
                         selector: sel,
                         declarations: rule.declarations,
-                        preserved: rule.preserved
+                        preserved: rule.preserved || ruleHasAlwaysLive
                     )
                 )
                 witnesses.append(ruleWitness)
-                if rule.preserved || isAlwaysLive(sel) {
+                if !prune || ruleHasAlwaysLive {
                     pageHits = Array(repeating: true, count: indices.count)
                 }
                 incidence.append(pageHits)
@@ -220,6 +233,14 @@ public enum AemiCSSOptimizer {
         var next = input
         next.rules = keptRules
         return Pass1Result(sheet: next, witnesses: witnesses, incidence: incidence)
+    }
+
+    private static func isSelectorAlwaysLive(_ selector: CSSSelector, preservedClasses: Set<String>) -> Bool {
+        if isAlwaysLive(selector) { return true }
+        guard !preservedClasses.isEmpty else { return false }
+        var referenced: Set<CSSClass> = []
+        selector.referencedClasses(into: &referenced)
+        return referenced.contains { preservedClasses.contains($0.name) }
     }
 
     private static func isAlwaysLive(_ selector: CSSSelector) -> Bool {

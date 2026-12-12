@@ -185,4 +185,55 @@ struct AemiCSSOptimizerTests {
         #expect(out.perPageInlineCSS["/cv"] != nil)
         #expect(out.perPageInlineCSS["/a"] == nil)
     }
+
+    @Test("preservedClasses and pruneUnusedRules=false retain dynamic JS/WASM rules in Pass 1 and Pass 3 inlineOnly")
+    func preservedClassesAndNoPruneSurvivePass3InlineOnly() {
+        let stat = CSSClass("static-box")
+        let dynTile = CSSClass("tq-tile")
+        let dynWon = CSSClass("tq-status-won")
+        let unused = CSSClass("never-used")
+        let sheet = StyleSheet {
+            Rule(stat) { display(.grid) }
+            Rule(dynTile) {
+                appearance(.none)
+                aspectRatio(1, 1)
+                border(.none)
+                Active { opacity(0.8) }
+            }
+            Rule(dynWon) { color(.hex("#16a34a")) }
+            Rule(unused) { color(.hex("#dc2626")) }
+        }
+        let doc = HTMLParser.parse(Array("<html><body><div class=\"static-box\"></div></body></html>".utf8))
+
+        // 1. preservedClasses keeps dynamic rules in .inlineOnly while pruning truly unused rules.
+        let withPreserved = AemiCSSOptimizer.optimize(
+            sheet,
+            documents: [("/", doc)],
+            options: CSSOptimizationOptions(
+                pruneUnusedRules: true,
+                bundling: .inlineOnly,
+                compactClasses: true,
+                preservedClasses: ["tq-tile", "tq-status-won"]
+            )
+        )
+        let inline1 = withPreserved.perPageInlineCSS["/"] ?? ""
+        #expect(inline1.contains(".tq-tile{"))
+        #expect(inline1.contains(".tq-tile:active{"))
+        #expect(inline1.contains(".tq-status-won{"))
+        #expect(!inline1.contains("never-used"))
+
+        // 2. pruneUnusedRules: false retains ALL rules in .inlineOnly even when absent from static HTML.
+        let withoutPruning = AemiCSSOptimizer.optimize(
+            sheet,
+            documents: [("/", doc)],
+            options: CSSOptimizationOptions(
+                pruneUnusedRules: false,
+                bundling: .inlineOnly,
+                compactClasses: false
+            )
+        )
+        let inline2 = withoutPruning.perPageInlineCSS["/"] ?? ""
+        #expect(inline2.contains(".tq-tile{"))
+        #expect(inline2.contains(".never-used{"))
+    }
 }
