@@ -23,6 +23,7 @@ public struct CSSTokensMacro: MemberMacro {
 
         let access = CSSMacroSupport.accessPrefix(of: declaration)
         var members: [DeclSyntax] = []
+        var propNames: [String] = []
         var seen: Set<String> = []
 
         for arg in args {
@@ -46,7 +47,12 @@ public struct CSSTokensMacro: MemberMacro {
             }
             let propName = camelCase(rawName)
             guard seen.insert(propName).inserted else { continue }
+            propNames.append(propName)
             members.append("\(raw: access)static let \(raw: propName) = AemiCSS.CSSClass(\"\(raw: rawName)\")")
+        }
+        if !propNames.isEmpty {
+            let listLiteral = propNames.joined(separator: ", ")
+            members.append("\(raw: access)static let allTokens: [AemiCSS.CSSClass] = [\(raw: listLiteral)]")
         }
         return members
     }
