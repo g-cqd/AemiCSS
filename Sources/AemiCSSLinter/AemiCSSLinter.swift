@@ -94,39 +94,52 @@ public enum AemiCSSLinter {
             let fg = fgLayer.opacity < 0.9999 ? fgLayer.over(bg) : fgLayer.color
             let scheme = darkMode ? "dark" : "light"
 
-            let ratio = Contrast.ratio(fg, bg)
-            if ratio < minimumRatio {
-                let formatted = CSSNumberFormat.format(ratio, maxFractionDigits: 2)
-                appendContrastWarning(
+            var checks = [
+                ContrastCheck(
                     ruleID: "css.lowContrast",
-                    message: "\(label) (\(scheme) mode) contrast ratio \(formatted):1 is below \(minimumRatio):1",
-                    location: location,
-                    into: &out
+                    measured: Contrast.ratio(fg, bg),
+                    floor: minimumRatio,
+                    digits: 2,
+                    labelText: "contrast ratio",
+                    suffix: ":1"
+                )
+            ]
+            if let minimumAPCA {
+                checks.append(
+                    ContrastCheck(
+                        ruleID: "css.lowAPCA",
+                        measured: abs(APCA.contrast(text: fg, background: bg)),
+                        floor: minimumAPCA,
+                        digits: 1,
+                        labelText: "APCA |Lc|",
+                        suffix: ""
+                    )
                 )
             }
-            if let minimumAPCA {
-                let lc = abs(APCA.contrast(text: fg, background: bg))
-                if lc < minimumAPCA {
-                    let formatted = CSSNumberFormat.format(lc, maxFractionDigits: 1)
-                    appendContrastWarning(
-                        ruleID: "css.lowAPCA",
-                        message: "\(label) (\(scheme) mode) APCA |Lc| \(formatted) is below \(minimumAPCA)",
-                        location: location,
-                        into: &out
+
+            for check in checks where check.measured < check.floor {
+                let formatted = CSSNumberFormat.format(check.measured, maxFractionDigits: check.digits)
+                out.append(
+                    CSSDiagnostic(
+                        severity: .warning,
+                        ruleID: check.ruleID,
+                        message:
+                            "\(label) (\(scheme) mode) \(check.labelText) \(formatted)\(check.suffix) is below \(check.floor)\(check.suffix)",
+                        location: location
                     )
-                }
+                )
             }
         }
         return out
     }
 
-    private static func appendContrastWarning(
-        ruleID: String,
-        message: String,
-        location: CSSSourceLocation?,
-        into out: inout [CSSDiagnostic]
-    ) {
-        out.append(CSSDiagnostic(severity: .warning, ruleID: ruleID, message: message, location: location))
+    private struct ContrastCheck {
+        let ruleID: String
+        let measured: Double
+        let floor: Double
+        let digits: Int
+        let labelText: String
+        let suffix: String
     }
 
     private static func validateSelector(_ selector: CSSSelector, into out: inout [CSSDiagnostic]) {
