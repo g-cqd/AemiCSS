@@ -60,17 +60,32 @@ public indirect enum CSSSelector: Sendable, Hashable {
         .raw(text, CSSSourceLocation(fileID: fileID, line: line))
     }
 
-    /// Child combinator (`lhs > rhs`).
-    public static func > (lhs: Self, rhs: Self) -> Self { .combined(lhs, .child, rhs) }
-    /// Adjacent sibling combinator (`lhs + rhs`).
-    public static func + (lhs: Self, rhs: Self) -> Self { .combined(lhs, .nextSibling, rhs) }
-    /// General sibling combinator (`lhs ~ rhs`).
-    public static func ~ (lhs: Self, rhs: Self) -> Self { .combined(lhs, .subsequentSibling, rhs) }
-    /// Descendant combinator (`lhs rhs`).
-    public static func >> (lhs: Self, rhs: Self) -> Self { .combined(lhs, .descendant, rhs) }
+    /// Child combinator (`lhs > rhs`), distributing cleanly across any `.list(...)` operands.
+    public static func > (lhs: Self, rhs: Self) -> Self { lhs.combining(.child, rhs) }
+    /// Adjacent sibling combinator (`lhs + rhs`), distributing cleanly across any `.list(...)` operands.
+    public static func + (lhs: Self, rhs: Self) -> Self { lhs.combining(.nextSibling, rhs) }
+    /// General sibling combinator (`lhs ~ rhs`), distributing cleanly across any `.list(...)` operands.
+    public static func ~ (lhs: Self, rhs: Self) -> Self { lhs.combining(.subsequentSibling, rhs) }
+    /// Descendant combinator (`lhs rhs`), distributing cleanly across any `.list(...)` operands.
+    public static func >> (lhs: Self, rhs: Self) -> Self { lhs.combining(.descendant, rhs) }
 
-    /// Chainable left-associative combinator helpers avoiding Swift operator precedence pitfalls.
-    public func combining(_ combinator: CSSCombinator, _ rhs: Self) -> Self { .combined(self, combinator, rhs) }
+    /// Chainable left-associative combinator helper that distributes over `.list(...)` on either side
+    /// so `.list([a, b]) >> c` produces `.list([a >> c, b >> c])` instead of the broken `a, b c`.
+    public func combining(_ combinator: CSSCombinator, _ rhs: Self) -> Self {
+        let lhsItems = flattenedList
+        let rhsItems = rhs.flattenedList
+        if lhsItems.count == 1, rhsItems.count == 1 {
+            return .combined(lhsItems[0], combinator, rhsItems[0])
+        }
+        var out: [CSSSelector] = []
+        out.reserveCapacity(lhsItems.count * rhsItems.count)
+        for l in lhsItems {
+            for r in rhsItems {
+                out.append(.combined(l, combinator, r))
+            }
+        }
+        return .list(out)
+    }
     public func descendant(_ rhs: Self) -> Self { combining(.descendant, rhs) }
     public func child(_ rhs: Self) -> Self { combining(.child, rhs) }
     public func adjacent(_ rhs: Self) -> Self { combining(.nextSibling, rhs) }
