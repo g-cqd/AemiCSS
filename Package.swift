@@ -52,7 +52,7 @@ let lintPlugins: [Target.PluginUsage] =
 
 let package = Package(
     name: "AemiCSS",
-    platforms: [.macOS("15.6"), .iOS(.v18), .tvOS(.v18), .watchOS(.v11), .visionOS(.v2)],
+    platforms: [.macOS(.v15), .iOS(.v18), .tvOS(.v18), .watchOS(.v11), .visionOS(.v2)],
     products: [
         .library(name: "AemiCSS", targets: ["AemiCSS"]),
         .library(name: "AemiCSSParser", targets: ["AemiCSSParser"]),
