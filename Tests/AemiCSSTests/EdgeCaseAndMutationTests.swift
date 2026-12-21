@@ -386,5 +386,16 @@ struct EdgeCaseAndMutationTests {
         #expect(css.contains(#"font-family:"Evil\"; } body { background: url(\"https://attacker.test""#))
         #expect(css.contains(#"url("https://cdn.test/a.woff2\") } body { color: red; /*")"#))
         #expect(css.contains(#"format("woff2\"); } *\" ")"#))
+
+        // Direct unit coverage of every CSSSerializer.escapeCSSString control/escape branch (kills all litmus mutants).
+        #expect(CSSSerializer.escapeCSSString("") == "")
+        #expect(CSSSerializer.escapeCSSString("plain") == "plain")
+        #expect(CSSSerializer.escapeCSSString("a\0b") == "a\u{FFFD}b")
+        #expect(CSSSerializer.escapeCSSString(#"a"b"#) == #"a\"b"#)
+        #expect(CSSSerializer.escapeCSSString(#"a\b"#) == #"a\\b"#)
+        #expect(CSSSerializer.escapeCSSString("a\nb") == #"a\a b"#)
+        #expect(CSSSerializer.escapeCSSString("a\u{0C}b") == #"a\c b"#)
+        #expect(CSSSerializer.escapeCSSString("a\rb") == #"a\d b"#)
+        #expect(CSSSerializer.escapeCSSString("\0\"\\\n\u{0C}\r") == "\u{FFFD}\\\"\\\\\\a \\c \\d ")
     }
 }
