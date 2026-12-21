@@ -1,15 +1,34 @@
 {
   "swift": {
-    "versions": ["6.4.1"],
-    "environment": { "AD_TYPECHECK_BUDGET_MS": "250" }
+    "versions": [
+      "6.4.1"
+    ],
+    "environment": {
+      "AD_TYPECHECK_BUDGET_MS": "250"
+    }
   },
   "quality": {
-    "paths": ["Sources", "Tests"],
-    "analyzers": ["deadwood", "dolly", "arcleak", "fcheck"],
+    "paths": [
+      "Sources",
+      "Tests"
+    ],
+    "analyzers": [
+      "deadwood",
+      "dolly",
+      "arcleak",
+      "fcheck"
+    ],
     "discipline": {
-      "shipped": ["Sources"],
+      "shipped": [
+        "Sources"
+      ],
       "forceUnwrap": true,
-      "rules": ["strtod", "inline-prng", "untyped-throws", "wall-clock"]
+      "rules": [
+        "strtod",
+        "inline-prng",
+        "untyped-throws",
+        "wall-clock"
+      ]
     }
   },
   "commands": [
@@ -17,7 +36,10 @@
       "id": "mutation",
       "title": "Verification · Mutation (litmus)",
       "os": "macOS",
-      "cadence": ["nightly", "dispatch"],
+      "cadence": [
+        "nightly",
+        "dispatch"
+      ],
       "mutation": {
         "paths": [
           "Sources/AemiCSS/**",
@@ -28,5 +50,11 @@
         "workspace": "in-place"
       }
     }
-  ]
+  ],
+  "hooks": {
+    "prePush": [
+      "quality",
+      "debug"
+    ]
+  }
 }
