@@ -97,7 +97,7 @@ public enum CSSSerializer {
         for face in flat.fontFaces {
             beginChunk(&sink)
             sink.append("@font-face{font-family:\"")
-            appendString(face.family, into: &sink)
+            appendString(escapeCSSString(face.family), into: &sink)
             sink.append("\";src:")
             appendString(face.src, into: &sink)
             sink.append(";font-weight:")
@@ -220,6 +220,33 @@ public enum CSSSerializer {
     private static func rewriteVariables(in value: String, map: [String: String]) -> String {
         guard !map.isEmpty else { return value }
         return CSSVariableName.rewriteReferences(in: value) { map[$0] }
+    }
+
+    /// Escapes a double-quoted CSS string value per CSSOM (`\`, `"`, newlines, and NUL) so dynamic
+    /// inputs to `@font-face` (`family`, `url`, `format`) cannot break out of a quoted string and
+    /// inject arbitrary CSS declarations or rules (CWE-116).
+    public static func escapeCSSString(_ value: String) -> String {
+        var out = ""
+        out.reserveCapacity(value.utf8.count)
+        for scalar in value.unicodeScalars {
+            switch scalar.value {
+                case 0x00:
+                    out.append("\u{FFFD}")
+                case 0x22:  // "
+                    out.append("\\\"")
+                case 0x5C:  // \
+                    out.append("\\\\")
+                case 0x0A:
+                    out.append("\\a ")
+                case 0x0C:
+                    out.append("\\c ")
+                case 0x0D:
+                    out.append("\\d ")
+                default:
+                    out.unicodeScalars.append(scalar)
+            }
+        }
+        return out
     }
 
     private static func appendString(_ string: String, into sink: inout ByteSink) {

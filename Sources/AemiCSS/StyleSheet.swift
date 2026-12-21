@@ -106,11 +106,13 @@ public struct CSSNode: Sendable, Hashable {
         style: CSSTypographyValue.FontStyle = .normal,
         display: CSSTypographyValue.FontDisplay = .swap
     ) -> Self {
-        appending(
+        let escapedURL = CSSSerializer.escapeCSSString(url)
+        let escapedFormat = CSSSerializer.escapeCSSString(format)
+        return appending(
             .fontFace(
                 CSSFontFace(
                     family: family,
-                    src: "url(\"\(url)\") format(\"\(format)\")",
+                    src: "url(\"\(escapedURL)\") format(\"\(escapedFormat)\")",
                     weight: weight,
                     style: style,
                     display: display

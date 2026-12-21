@@ -371,4 +371,20 @@ struct EdgeCaseAndMutationTests {
         #expect(toks.contains(.ident("--v")))
         #expect(toks.contains(.string("a'b")))
     }
+
+    @Test("CSSSerializer escapes @font-face family, url, and format strings against CSS injection (CWE-116)")
+    func fontFaceEscapesQuotesAndBackslashes() {
+        let sheet = StyleSheet {
+            .fontFace(
+                family: #"Evil"; } body { background: url("https://attacker.test"#,
+                url: #"https://cdn.test/a.woff2") } body { color: red; /*"#,
+                format: #"woff2"); } *" "#
+            )
+        }
+        let css = CSSSerializer.serialize(sheet)
+        // Quotes inside family/url/format must be backslash-escaped so they cannot break out of strings.
+        #expect(css.contains(#"font-family:"Evil\"; } body { background: url(\"https://attacker.test""#))
+        #expect(css.contains(#"url("https://cdn.test/a.woff2\") } body { color: red; /*")"#))
+        #expect(css.contains(#"format("woff2\"); } *\" ")"#))
+    }
 }
